@@ -347,6 +347,8 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
 .exrow{display:grid;grid-template-columns:46px 1fr auto;gap:8px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 2px;color:var(--fg);font:inherit}
 .exrow .ed{font-size:12px;color:var(--muted);font-family:var(--font-num)}.exrow .ec{display:flex;flex-direction:column;min-width:0}.exrow .ec small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .exrow .ea{font-weight:600;text-align:right}.exrow .ea small{color:var(--muted);font-weight:400;margin-left:2px}
+.gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
+.gatecard{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
 </style>
 
 <claude-header class="top">
@@ -359,6 +361,14 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
 
 <div class="wrap">
   <div id="notice" hidden></div>
+  <div id="loginGate" class="gate" hidden><div class="card gatecard">
+    <div class="brand-mark" style="width:56px;height:56px;font-size:20px;border-radius:16px">대리</div>
+    <h1 style="margin:0;font-size:24px">대리일지</h1>
+    <p style="margin:0;color:var(--muted)">콜 기록, 경비, 가이드를 한곳에 모아 진짜 남는 돈과 시급을 보여드려요.</p>
+    <button class="btn primary block" id="gGoogle" type="button">Google로 시작하기</button>
+    <button class="btn block" id="gGuest" type="button">로그인 없이 써보기 (이 기기에만 저장)</button>
+    <p class="note" style="margin:0">로그인하면 구글 계정 이메일과 입력한 기록(근무·콜·출발지/도착지·금액·경비·가이드)이 서버에 저장돼요. 다른 사용자에게는 보이지 않고, 통계 탭에서 언제든 백업하거나 삭제할 수 있어요.</p>
+  </div></div>
 
   <!-- ===== 운행 ===== -->
   <section id="view-drive" class="wrap" style="gap:16px">
@@ -491,6 +501,13 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
       <div class="card-head"><h2>데이터 내보내기</h2></div>
       <p class="muted" style="margin:0;font-size:13px">콜 한 건이 한 줄인 CSV예요. 엑셀이나 구글시트에서 바로 열려요. 전체 기간이 들어가요.</p>
       <button class="btn block" id="exportBtn" type="button">CSV 저장</button>
+    </div>
+    <div class="card" id="acctCard">
+      <div class="card-head"><h2>계정 · 백업</h2></div>
+      <div id="acctInfo"></div>
+      <p class="muted" style="margin:0;font-size:13px">백업 파일 하나에 근무·콜·경비·가이드가 모두 들어가요. 기기를 옮기거나 지우기 전에 저장해 두세요.</p>
+      <div class="row"><button class="btn" id="bkSave" type="button">백업 저장 (JSON)</button><button class="btn" id="bkLoad" type="button">백업 불러오기</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <div class="row" id="acctBtns"></div>
     </div>
   </section>
 
@@ -645,20 +662,22 @@ function useLocal(reason){
   expenses=ls.get('daeri.expenses')||{};exStore={save:async e=>{const d=ls.get('daeri.expenses')||{};d[e.id]=e;ls.set('daeri.expenses',d)},remove:async id=>{const d=ls.get('daeri.expenses')||{};delete d[id];ls.set('daeri.expenses',d)}};
   guides=ls.get('daeri.guides')||{};gstore={save:async g=>{const d=ls.get('daeri.guides')||{};d[g.id]=g;ls.set('daeri.guides',d)},remove:async id=>{const d=ls.get('daeri.guides')||{};delete d[id];ls.set('daeri.guides',d)}};
   store={save:async b=>{const d=ls.get('daeri.local')||{};d[b.id]=b;ls.set('daeri.local',d)},remove:async id=>{const d=ls.get('daeri.local')||{};delete d[id];ls.set('daeri.local',d)}};
+  appMode='local';
   setSync('warn','이 기기에만 저장');
   showNotice(reason||'지금은 서버 저장소에 연결되지 않아 이 브라우저에만 저장돼요.','warn');
-  renderAll();
+  renderAll();renderAcct();
 }
 function showNotice(text,kind){const n=$('notice');n.className='banner'+(kind?' '+kind:'');n.textContent=text;n.hidden=false;}
 
 async function init(){
   renderAll();
   const c=window.claude;
-  if(!c||!c.use){useLocal('미리보기 화면이라 이 브라우저에만 저장돼요.');return;}
+  if(!c||!c.use){if(await initSupabase())return;useLocal('서버 저장소 설정 전이라 이 브라우저에만 저장돼요.');return;}
+  appMode='artifact';
   const timer=setTimeout(()=>{if(!loaded)setSync('warn','연결 지연');},10000);
   let db=null,user=null;
   try{[db,user]=await Promise.all([c.use('db'),c.use('user')]);}catch(e){}
-  if(!db){clearTimeout(timer);useLocal('로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 이 브라우저에만 저장돼요.');return;}
+  if(!db){clearTimeout(timer);appMode='local';useLocal('로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 이 브라우저에만 저장돼요.');return;}
   try{ if(user && !(await user.isOwner())){readOnly=true;showNotice('이 일지는 만든 사람만 보고 쓸 수 있어요.');} }catch(e){}
   const col=db.collection('shifts');
   store={save:b=>col.doc(b.id).set(b),remove:id=>col.doc(id).delete()};
@@ -1088,9 +1107,7 @@ function buildCsv(){
 $('exportBtn').onclick=async()=>{
   if(!Object.keys(shifts).length){toast('내보낼 기록이 아직 없어요');return;}
   const csv=buildCsv();const name=`대리일지_${nowLocal().slice(0,10).replace(/-/g,'')}.csv`;
-  let dl=null;try{dl=window.claude&&await window.claude.use('downloads');}catch(e){}
-  if(dl){try{await dl.save({filename:name,data:csv});return;}catch(e){if(e&&e.code==='declined')return;}}
-  try{await navigator.clipboard.writeText(csv);toast('파일 저장이 안 되는 화면이라 CSV를 클립보드에 복사했어요');}catch(e){toast('이 화면에서는 저장할 수 없어요. 브라우저에서 열어 주세요');}
+  await saveFile(name,new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
 };
 
 /* ---------- PDF report ---------- */
@@ -1194,10 +1211,8 @@ $('pdfBtn').onclick=async()=>{
   const btn=$('pdfBtn');pdfBusy=true;btn.disabled=true;const old=btn.textContent;
   try{
     const blob=await makePdf(list,title,(i,n)=>{btn.textContent=`PDF 만드는 중… ${i}/${n}`;});
-    let dl=null;try{dl=window.claude&&await window.claude.use('downloads');}catch(e){}
-    if(!dl){toast('이 화면에서는 저장할 수 없어요. 브라우저에서 열어 주세요');return;}
-    try{await dl.save({filename:`대리일지_${m==='all'?'전체':m}.pdf`,data:blob});toast('PDF를 저장했어요');}
-    catch(e){if(!(e&&e.code==='declined'))toast('PDF를 저장하지 못했어요');}
+    try{if(await saveFile(`대리일지_${m==='all'?'전체':m}.pdf`,blob))toast('PDF를 저장했어요');}
+    catch(e){toast('PDF를 저장하지 못했어요');}
   }catch(e){toast('PDF를 만들지 못했어요. 네트워크를 확인해 주세요');}
   finally{pdfBusy=false;btn.textContent=old;btn.disabled=!Object.keys(shifts).length;}
 };
@@ -1403,6 +1418,135 @@ $('exForm').addEventListener('click',e=>{
   }
 });
 
+/* ---------- account / backup / Supabase ---------- */
+let sb=null,sbUser=null,appMode='local',sbCfg=null,sbPending=0,sbLast=0;
+const SB_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+async function loadCfg(){
+  if(window.DAERI_CONFIG===undefined){try{await loadScript('config.js');}catch(e){}}
+  const c=window.DAERI_CONFIG;
+  return c&&/^https:\/\/.+/.test(c.supabaseUrl||'')&&String(c.supabaseAnonKey||'').length>20?c:null;
+}
+function sbWrap(coll){
+  const run=async fn=>{sbPending++;try{return await fn();}finally{sbPending--;}};
+  const rows=items=>items.map(b=>({user_id:sbUser.id,coll,id:b.id,data:b,updated_at:new Date().toISOString()}));
+  const up=async items=>{const{error}=await sb.from('docs').upsert(rows(items),{onConflict:'user_id,coll,id'});if(error)throw error;};
+  return{
+    save:b=>run(()=>up([b])),
+    saveMany:items=>run(async()=>{for(let i=0;i<items.length;i+=200)await up(items.slice(i,i+200));}),
+    remove:id=>run(async()=>{const{error}=await sb.from('docs').delete().eq('coll',coll).eq('id',id);if(error)throw error;})
+  };
+}
+async function sbFetch(){
+  const out={shifts:{},guides:{},expenses:{}};
+  for(let from=0;;from+=1000){
+    const{data,error}=await sb.from('docs').select('coll,id,data').order('coll').order('id').range(from,from+999);
+    if(error)throw error;
+    data.forEach(r=>{if(out[r.coll])out[r.coll][r.id]={...r.data,id:r.id};});
+    if(data.length<1000)break;
+  }
+  return out;
+}
+async function initSupabase(){
+  sbCfg=await loadCfg();if(!sbCfg)return false;
+  try{await loadScript(SB_CDN);}catch(e){sbCfg=null;return false;}
+  sb=window.supabase.createClient(sbCfg.supabaseUrl,sbCfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+  let session=null;
+  try{session=(await sb.auth.getSession()).data.session;}catch(e){}
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&appMode==='supabase')location.reload();});
+  if(session){await startSupabase(session);return true;}
+  if(ls.get('daeri.guest')){useLocal('로그인하지 않아 이 기기에만 저장돼요. 통계 탭 아래에서 로그인할 수 있어요.');return true;}
+  showGate();return true;
+}
+function showGate(){$('loginGate').hidden=false;setSync('warn','로그인 필요');}
+async function googleLogin(){
+  try{const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error;}
+  catch(e){toast('구글 로그인을 시작하지 못했어요. 설정을 확인해 주세요');}
+}
+async function startSupabase(session){
+  sbUser=session.user;appMode='supabase';$('loginGate').hidden=true;setSync('','불러오는 중');
+  try{const d=await sbFetch();shifts=d.shifts;guides=d.guides;expenses=d.expenses;}
+  catch(e){
+    const fail=async()=>{throw new Error('offline');};
+    store={save:fail,remove:fail};gstore={save:fail,remove:fail};exStore={save:fail,remove:fail};
+    loaded=true;setSync('warn','불러오기 실패');showNotice('서버에서 기록을 불러오지 못했어요. 새로 고침해 주세요. (지금은 저장되지 않아요)','warn');renderAll();renderAcct();return;
+  }
+  store=sbWrap('shifts');gstore=sbWrap('guides');exStore=sbWrap('expenses');
+  loaded=true;sbLast=Date.now();setSync('ok','저장됨');$('notice').hidden=true;
+  offerImport();renderAll();renderAcct();
+  document.addEventListener('visibilitychange',async()=>{
+    if(document.visibilityState!=='visible'||appMode!=='supabase'||sbPending||Date.now()-sbLast<30000)return;
+    try{const d=await sbFetch();if(sbPending)return;shifts=d.shifts;guides=d.guides;expenses=d.expenses;sbLast=Date.now();renderAll();}catch(e){}
+  });
+}
+function localCounts(){const a=ls.get('daeri.local')||{},b=ls.get('daeri.guides')||{},c=ls.get('daeri.expenses')||{};return{a,b,c,n:Object.keys(a).length+Object.keys(b).length+Object.keys(c).length};}
+function offerImport(){
+  const L=localCounts();if(!L.n||ls.get('daeri.imported.'+sbUser.id))return;
+  const n=$('notice');n.className='banner';
+  n.innerHTML='이 기기에 저장된 기록이 <b></b>건 있어요. 내 계정으로 가져올까요? <span class="row" style="margin-top:6px"><button type="button" class="btn sm primary" data-imp="go">가져오기</button><button type="button" class="btn sm" data-imp="skip">나중에</button></span>';
+  n.querySelector('b').textContent=L.n;n.hidden=false;
+}
+$('notice').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-imp]');if(!b)return;
+  if(b.dataset.imp==='skip'){$('notice').hidden=true;return;}
+  b.disabled=true;
+  try{const L=localCounts();await mergeIn({shifts:L.a,guides:L.b,expenses:L.c});ls.set('daeri.imported.'+sbUser.id,1);$('notice').hidden=true;toast('기기 기록을 계정으로 가져왔어요');}
+  catch(err){b.disabled=false;toast('가져오지 못했어요. 다시 시도해 주세요');}
+});
+const many=(st,items)=>st.saveMany?st.saveMany(items):Promise.all(items.map(i=>st.save(i)));
+async function mergeIn(d){
+  const sh=Object.values(d.shifts||{}).filter(s=>s&&s.id&&typeof s.start==='string'),gu=Object.values(d.guides||{}).filter(g=>g&&g.id),ex=Object.values(d.expenses||{}).filter(e=>e&&e.id&&e.date);
+  await many(store,sh);await many(gstore,gu);await many(exStore,ex);
+  sh.forEach(s=>shifts[s.id]=s);gu.forEach(g=>guides[g.id]=g);ex.forEach(e=>expenses[e.id]=e);
+  renderAll();return{sh:sh.length,gu:gu.length,ex:ex.length};
+}
+async function saveFile(name,data){
+  try{const c=window.claude,dl=c&&c.use&&await c.use('downloads');if(dl){await dl.save({filename:name,data});return true;}}catch(e){if(e&&e.code==='declined')return false;}
+  const blob=data instanceof Blob?data:new Blob([data],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);return true;
+}
+function renderAcct(){
+  const i=$('acctInfo'),b=$('acctBtns');if(!i)return;
+  if(appMode==='supabase'){
+    i.textContent='';const p=document.createElement('p');p.style.margin='0';p.textContent=`${sbUser.email||'구글 계정'} 계정으로 로그인했어요. 기록은 서버에 저장되고, 이 계정으로만 읽고 쓸 수 있어요.`;i.appendChild(p);
+    b.innerHTML='<button class="btn" id="acLogout" type="button">로그아웃</button><button class="btn" id="acWipe" type="button" style="color:var(--bad)">내 기록 모두 삭제</button>';
+  }else if(sbCfg){
+    i.innerHTML='<p style="margin:0">로그인하지 않아 이 기기에만 저장돼요. 로그인하면 기기를 바꿔도 기록이 이어져요.</p>';
+    b.innerHTML='<button class="btn primary" id="acLogin" type="button">Google로 로그인</button>';
+  }else{i.innerHTML='';b.innerHTML='';}
+}
+$('acctCard').addEventListener('click',async e=>{
+  if(e.target.closest('#acLogin')){googleLogin();return;}
+  if(e.target.closest('#acLogout')){await sb.auth.signOut();ls.set('daeri.guest',0);location.reload();return;}
+  if(e.target.closest('#acWipe')){
+    if(!confirm('서버에 저장된 내 기록(근무·콜·경비·가이드)을 모두 삭제할까요? 되돌릴 수 없어요.\n먼저 백업을 저장해 두는 걸 추천해요.'))return;
+    if(prompt('삭제하려면 "삭제"라고 입력해 주세요')!=='삭제')return;
+    try{const{error}=await sb.from('docs').delete().eq('user_id',sbUser.id);if(error)throw error;shifts={};guides={};expenses={};curId=null;renderAll();toast('모든 기록을 삭제했어요');}
+    catch(err){toast('삭제하지 못했어요. 다시 시도해 주세요');}
+    return;
+  }
+  if(e.target.closest('#bkSave')){
+    const data=JSON.stringify({app:'daeri-log',version:1,exportedAt:new Date().toISOString(),shifts,guides,expenses});
+    if(await saveFile(`대리일지_백업_${nowLocal().slice(0,10).replace(/-/g,'')}.json`,new Blob([data],{type:'application/json'})))toast('백업을 저장했어요');
+    return;
+  }
+  if(e.target.closest('#bkLoad')){$('bkFile').click();}
+});
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(readOnly){toast('이 일지는 주인만 고칠 수 있어요');return;}
+  try{
+    if(f.size>20*1024*1024)throw 0;
+    const d=JSON.parse(await f.text());
+    if(!d||d.app!=='daeri-log')throw 0;
+    const cnt=o=>Object.keys(o||{}).length;
+    if(!confirm(`근무 ${cnt(d.shifts)}일 · 가이드 ${cnt(d.guides)}개 · 경비 ${cnt(d.expenses)}개를 불러올까요?\n같은 항목이 있으면 백업 내용으로 덮어써요.`))return;
+    const r=await mergeIn(d);toast(`근무 ${r.sh}일, 가이드 ${r.gu}개, 경비 ${r.ex}개를 불러왔어요`);
+  }catch(err){toast('백업 파일을 읽지 못했어요');}
+});
+$('gGoogle').onclick=googleLogin;
+$('gGuest').onclick=()=>{ls.set('daeri.guest',1);$('loginGate').hidden=true;useLocal('로그인하지 않아 이 기기에만 저장돼요. 통계 탭 아래에서 로그인할 수 있어요.');};
+
 /* ---------- nav ---------- */
 function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}renderAll();window.scrollTo(0,0);}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{if(addingPast&&b.dataset.tab!=='drive'){addingPast=false;setStartMode('live');}if(b.dataset.tab==='drive'&&tab==='drive'&&curId){curId=null;resetTripForm();loadMeta();}go(b.dataset.tab);});
@@ -1412,7 +1556,7 @@ function renderAll(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
   const d=new Date();$('todayLabel').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
   if(curId&&!shifts[curId])curId=null;
-  if(tab==='drive')renderDrive();if(tab==='log')renderLog();if(tab==='stats'){renderStats();renderPdfOpts();}if(tab==='map'&&window.__geoShow)window.__geoShow();renderGuide();renderGNow();
+  if(tab==='drive')renderDrive();if(tab==='log')renderLog();if(tab==='stats'){renderStats();renderPdfOpts();renderAcct();}if(tab==='map'&&window.__geoShow)window.__geoShow();renderGuide();renderGNow();
 }
 let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
 setInterval(()=>{if(tab==='drive'){const s=currentShift();if(s&&!s.end)renderDrive();}},30000);
