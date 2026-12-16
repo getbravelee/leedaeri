@@ -1,0 +1,1761 @@
+<title>수환의 대리일지</title>
+<meta name="claude:search" content="대리운전 기사가 폰에서 근무와 콜을 기록하는 일지 앱. 근무 시작과 집 도착 시각, 콜마다 출발지·도착지·금액·팁·운행시간·플랫폼·날씨를 남기면 수수료 20%를 뺀 순수입과 시급을 계산한다. 기록 탭에서 월별 근무를 보고, 통계 탭에서 요일·시간대·날씨·플랫폼별 수익을 분석하고 CSV로 내보낸다. 지도 탭에서는 서울·인천·경기 시군구 지도를 보며 서울시청과 내 기준점까지 거리감을 익히고 퀴즈를 푼다. 어두운 야간용 화면에 앰버 포인트.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column for one-handed use at night; summary tiles in a 2→4 grid, forms in a 2-col grid, fixed bottom tab bar. */
+:root{
+  --bg:#0E1117; --surface:#161A22; --surface-2:#1E2330; --line:#2A3040;
+  --fg:#E8EBF1; --muted:#8B93A5; --accent:#F2B544; --accent-ink:#1B1404; --accent-text:#F2B544;
+  --good:#4CC38A; --bad:#F06A6A; --info:#7FA7F5;
+  --c1:#F2B544; --c2:#4FC3C0; --c3:#6F9BF2;
+  --font-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:14px; --r-sm:10px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#F3F4F7; --surface:#FFFFFF; --surface-2:#ECEEF3; --line:#D9DDE6;
+  --fg:#141821; --muted:#5B6376; --accent:#F2B544; --accent-ink:#1B1404; --accent-text:#8F5D00;
+  --good:#1E8A57; --bad:#C93B3B; --info:#2F5FC4; color-scheme:light;
+  --c1:#D99A1F; --c2:#1E9E9A; --c3:#3E73D4;
+}}
+:root[data-theme="light"]{
+  --bg:#F3F4F7; --surface:#FFFFFF; --surface-2:#ECEEF3; --line:#D9DDE6;
+  --fg:#141821; --muted:#5B6376; --accent:#F2B544; --accent-ink:#1B1404; --accent-text:#8F5D00;
+  --good:#1E8A57; --bad:#C93B3B; --info:#2F5FC4; color-scheme:light;
+  --c1:#D99A1F; --c2:#1E9E9A; --c3:#3E73D4;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 calc(84px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+h2{font-size:15px;margin:0;font-weight:700;text-wrap:balance}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;font-weight:500}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+claude-header.top{display:flex;align-items:center;gap:10px;padding-block:14px 4px;max-width:720px;margin:0 auto;
+  --claude-color:var(--fg);--claude-background:var(--surface-2);--claude-radius:10px;--claude-height:34px;--claude-font-family:var(--font-body)}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.brand h1{font-size:18px;margin:0;line-height:1.2}
+.brand small{display:block;color:var(--muted);font-size:12px}
+.sync{font-size:11px;color:var(--muted);white-space:nowrap}
+.sync::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px;vertical-align:1px}
+.sync[data-s="ok"]::before{background:var(--good)} .sync[data-s="warn"]::before{background:var(--bad)}
+
+/* cards & panels */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.banner{border-radius:var(--r-sm);padding:10px 12px;font-size:13px;background:var(--surface-2);border:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.warn{border-color:color-mix(in srgb,var(--bad) 50%,var(--line))}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface-2);border-radius:var(--r-sm);padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .s{font-size:11px;color:var(--muted)}
+.tile.hero{grid-column:span 2;background:var(--accent);color:var(--accent-ink)}
+.tile.hero .k,.tile.hero .s{color:color-mix(in srgb,var(--accent-ink) 72%,transparent)}
+.tile.hero .v{font-size:28px}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.live{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pill.live::before{animation:none}}
+
+/* form */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.label{font-size:12px;color:var(--muted);font-weight:500}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;width:100%;min-width:0;font-size:16px}
+input[type="datetime-local"],input[type="time"]{font-family:var(--font-num);font-size:15px}
+textarea{resize:vertical;min-height:44px}
+.suffix{position:relative}
+.suffix input{padding-right:40px}
+.suffix span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface-2);border-radius:var(--r-sm);padding:4px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:9px 6px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:13px;line-height:1.2;color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.chip.ghost{color:var(--muted);font-family:var(--font-num);font-size:12px}
+.calc{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:var(--r-sm);padding:9px 12px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.calc b{color:var(--fg);font-family:var(--font-num);font-weight:700}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+
+.btn{border:0;border-radius:var(--r-sm);padding:13px 16px;font-weight:700;font-size:15px;background:var(--surface-2);color:var(--fg)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.block{width:100%}
+.btn.sm{padding:7px 12px;font-size:13px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1}
+
+/* trips */
+.trips{display:flex;flex-direction:column}
+.trip{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.trip:first-child{border-top:0}
+.trip .t{font-family:var(--font-num);font-size:13px;color:var(--muted);padding-top:2px}
+.trip .route{font-weight:500;overflow-wrap:anywhere}
+.trip .route .arrow{color:var(--accent-text);margin:0 4px}
+.trip .meta{font-size:12px;color:var(--muted)}
+.trip .amt{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.trip .amt b{display:block;font-size:15px}
+.trip .amt small{font-size:11px;color:var(--muted)}
+.trip .acts{grid-column:2/-1;display:flex;gap:6px}
+.wait{font-size:11px;color:var(--muted);padding:6px 0 0 62px}
+.empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.empty strong{color:var(--fg);font-size:15px}
+
+details.meta-box{border-top:1px solid var(--line);padding-top:12px}
+details.meta-box summary{cursor:pointer;font-size:14px;font-weight:500;list-style:none;display:flex;justify-content:space-between}
+details.meta-box summary::after{content:"펼치기";font-size:12px;color:var(--muted)}
+details.meta-box[open] summary::after{content:"접기"}
+details.meta-box summary::-webkit-details-marker{display:none}
+details.meta-box .grid2{margin-top:12px}
+
+/* records */
+.month-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.month-nav .m{font-weight:700;font-size:17px}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;line-height:1}
+.shift-item{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.shift-item .d{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.shift-item .d b{font-family:var(--font-num);font-size:20px}
+.shift-item .d span{font-size:12px;color:var(--muted)}
+.shift-item .d span.we{color:var(--accent-text)}
+.shift-item .mid{min-width:0;font-size:13px;color:var(--muted)}
+.shift-item .mid div:first-child{color:var(--fg);font-size:14px;font-weight:500}
+.shift-item .r{text-align:right;font-family:var(--font-num)}
+.shift-item .r b{display:block;font-size:16px}
+.shift-item .r small{font-size:11px;color:var(--muted)}
+.memo-line{margin-top:2px;color:var(--fg);opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.day .shift-item{border:0;border-radius:0;grid-template-columns:54px minmax(0,1fr) auto 14px}
+.chev{color:var(--muted);font-size:20px;transition:transform .15s;justify-self:end}
+.day.open .chev{transform:rotate(90deg);color:var(--accent-text)}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+.day-panel{border-top:1px solid var(--line);padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+.cl-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.cl-list{display:flex;flex-direction:column;gap:6px}
+.cl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;font:inherit;color:var(--fg)}
+button.cl-row{cursor:pointer}
+button.cl-row[aria-expanded="true"]{border-color:var(--accent)}
+.cl-row i{font-style:normal;color:var(--accent-text);margin:0 5px}
+.cl-time{font-size:13px;color:var(--muted)}
+.cl-fare{text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+.cl-fare small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.cl-route{grid-column:1/-1;font-weight:500;overflow-wrap:anywhere}
+.cl-meta{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;flex-wrap:wrap}
+.memo-tag{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);opacity:.55}
+.memo-tag.on{opacity:1;border:1px solid var(--accent);color:var(--accent-text);font-weight:700}
+.cl-memo{grid-column:1/-1;font-size:13px;background:var(--surface-2);border-radius:8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cl-sum{font-size:12px;color:var(--muted)}
+.day-panel .btn{align-self:flex-start}
+.place-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 12px;font-size:16px;color:var(--fg);min-height:48px}
+.place-btn .ph{color:var(--muted)}
+.place-btn .pv{min-width:0;overflow-wrap:anywhere}
+.place-btn .pv small{display:block;font-size:12px;color:var(--muted)}
+.place-btn::after{content:"›";color:var(--muted);font-size:20px;flex:none}
+.place-btn.warn{border-color:var(--bad)}
+.sheet-back{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,#000 55%,transparent);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:720px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));gap:10px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center}
+.sheet-body{overflow-y:auto;display:flex;flex-direction:column;gap:12px;min-height:200px;overscroll-behavior:contain}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}
+.crumbs button{border:0;background:transparent;color:var(--accent-text);font-weight:700;padding:4px 2px}
+.crumbs span{color:var(--muted)}
+.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opt-grid.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:11px 6px;font-size:14px;text-align:center;color:var(--fg);overflow-wrap:anywhere}
+.opt.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.opt-sec{font-size:12px;color:var(--muted);font-weight:500}
+.res{display:flex;flex-direction:column}
+.res button{display:flex;justify-content:space-between;gap:10px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;padding:12px 4px;color:var(--fg);font-size:15px}
+.res button:first-child{border-top:0}
+.res button span:last-child{color:var(--muted);font-size:13px;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:8px}
+
+/* stats */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
+.bar-row .lab{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:6px;min-width:2px}
+.bar-row .val{font-family:var(--font-num);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.bar-row .val small{color:var(--muted);font-size:11px;margin-left:4px}
+.stat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:640px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rank{display:flex;flex-direction:column}
+.rank div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.rank div:first-child{border-top:0}
+.rank span:first-child{min-width:0;overflow-wrap:anywhere}
+.rank span:last-child{font-family:var(--font-num);color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav.tabs button{border:0;background:transparent;border-radius:12px;padding:9px 4px;font-size:14px;font-weight:500;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current="page"]{color:var(--fg);background:var(--surface-2)}
+nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;max-width:calc(100% - 32px);text-align:center}
+/* ===== 지도 탭 ===== */
+#view-map .num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+#view-map .muted{color:var(--muted)}
+#view-map h2{font-size:15px;margin:0;font-weight:700}
+#view-map .gseg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);border-radius:var(--r-sm);padding:4px}
+#view-map .gseg button{border:0;background:transparent;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:500;color:var(--muted)}
+#view-map .gseg button[aria-selected="true"]{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+#view-map .gseg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+#view-map .layout{display:grid;gap:14px}
+#view-map .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#view-map .mapcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+#view-map .mapcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+#view-map .qbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:14px}
+#view-map .qbar b{color:var(--accent-text);font-size:16px}
+#view-map .mapwrap{position:relative;height:clamp(340px,64vh,680px);background:color-mix(in srgb,var(--bg) 60%,var(--surface));overflow:hidden}
+#view-map svg#geo-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;user-select:none;-webkit-user-select:none}
+#view-map .u{stroke:var(--line);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .15s}
+#view-map .sidoL{fill:none;stroke:var(--fg);stroke-opacity:.45;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#view-map .selp{fill:none;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+#view-map #geo-overlay{pointer-events:none}
+#view-map .lbl.s{font-size:9.5px;stroke-width:2.5px}
+#view-map .lbl{font-size:11px;font-weight:500;fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round;font-family:var(--font-body)}
+#view-map .hub{fill:var(--fg);stroke:var(--bg);stroke-width:1.5}
+#view-map .hubl{font-size:11px;font-weight:700;fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round;font-family:var(--font-body)}
+#view-map .baseR{fill:none;stroke:var(--accent);stroke-width:2.5}
+#view-map .dline{stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4;fill:none}
+#view-map .dlbl{font-size:12px;font-weight:700;fill:var(--accent-text);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;font-family:var(--font-num)}
+#view-map .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#view-map .zoom button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;font-weight:500}
+#view-map .zoom button.fit{font-size:12px;font-weight:700}
+#view-map .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center;padding:20px;gap:10px}
+#view-map .inset{border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,var(--surface))}
+#view-map .inset-h{display:flex;justify-content:space-between;gap:8px;padding:7px 12px 0;font-size:12px;color:var(--muted)}
+#view-map .inset-h b{color:var(--fg)}
+#view-map svg#geo-inset{display:block;width:100%;height:auto}
+#view-map .mapcard.hasInset .mapwrap{height:clamp(300px,42vh,560px)}
+#view-map .ilbl{font-weight:500;fill:var(--fg);paint-order:stroke;stroke:var(--surface);stroke-linejoin:round;font-family:var(--font-body);pointer-events:none}
+#view-map .ilbl.ring{fill:var(--muted)}
+#view-map .ibox{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+#view-map .selbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
+#view-map .selbar b{font-size:16px}
+#view-map .legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+#view-map .legend span{display:inline-flex;align-items:center;gap:6px}
+#view-map .legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+#view-map .chips{display:flex;flex-wrap:wrap;gap:6px}
+#view-map .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;font-size:13px;line-height:1.2;color:var(--fg)}
+#view-map .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+#view-map .chip.nb{background:var(--surface-2);border-color:transparent}
+#view-map .lab{font-size:12px;color:var(--muted);font-weight:500}
+#view-map .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#view-map .btn{border:0;border-radius:var(--r-sm);padding:13px 16px;font-weight:700;font-size:15px;background:var(--surface-2);color:var(--fg)}
+#view-map .btn.primary{background:var(--accent);color:var(--accent-ink)}
+#view-map .btn.block{width:100%}
+#view-map .btn.sm{padding:7px 12px;font-size:13px;font-weight:500}
+#view-map .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#view-map .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+#view-map .pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#view-map .sres{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+#view-map .sres button{display:flex;justify-content:space-between;gap:8px;border:0;border-top:1px solid var(--line);background:var(--surface);padding:10px 12px;text-align:left}
+#view-map .sres button:first-child{border-top:0}
+#view-map .sres span:last-child{color:var(--muted);font-size:13px}
+#view-map .irow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+#view-map .irow:first-of-type{border-top:0}
+#view-map .il{font-size:14px;font-weight:500}
+#view-map .is{font-size:12px;color:var(--muted)}
+#view-map .ir{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+#view-map .ir b{font-size:18px}
+#view-map .ir span{font-size:12px;color:var(--muted)}
+#view-map .title2{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#view-map .title2 h2{font-size:20px}
+#view-map .note{font-size:12px;color:var(--muted);margin:0}
+#view-map .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 6px}
+#view-map .verdict{border-radius:var(--r-sm);padding:10px 12px;font-weight:700;font-size:15px}
+#view-map .verdict.ok{background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)}
+#view-map .verdict.ng{background:color-mix(in srgb,var(--bad) 16%,var(--surface));color:var(--bad)}
+#view-map .bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#view-map .bands .btn{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font-size:15px}
+#view-map .bands .btn small{font-weight:500;font-size:12px;color:var(--muted);font-family:var(--font-num)}
+#view-map .bands .btn:last-child{grid-column:1/-1}
+#view-map .score{font-family:var(--font-num);font-size:34px;font-weight:700}
+#view-map .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:30;max-width:calc(100% - 32px);text-align:center}
+#view-map .layout{max-width:100%}
+
+#view-map .pkbox{position:relative;display:flex}
+#view-map .pkbox input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+#view-map .pkbox input{padding-right:44px}
+#view-map .xbtn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--muted);font-size:16px}
+#view-map .sres{max-height:280px;overflow:auto}
+#view-map .sres button b{font-weight:600}
+#view-map .sres .tg{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;font-weight:500}
+#view-map .sres .hd{padding:6px 12px;font-size:12px;color:var(--muted);background:var(--surface-2)}
+#view-map .dline2{stroke:var(--good);stroke-width:2;stroke-dasharray:2 4;fill:none;stroke-linecap:round}
+#view-map .dlbl2{font-size:12px;font-weight:700;fill:var(--good);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;font-family:var(--font-num)}
+#view-map .mk{stroke:var(--bg);stroke-width:2}
+#view-map .mk.a{fill:var(--accent)}#view-map .mk.b{fill:var(--fg)}#view-map .mk.h{fill:var(--good)}
+#view-map .mkt{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:var(--font-body)}
+#view-map .mkt.a{fill:var(--accent-ink)}#view-map .mkt.b,#view-map .mkt.h{fill:var(--bg)}
+#view-map .dd{fill:var(--fg);opacity:.5}
+#view-map .selbar .row{width:100%}
+#view-map .selbar .btn.sm{padding:7px 11px}
+#view-map .rt{display:flex;flex-direction:column}
+#view-map .rt .dot{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;margin-right:6px}
+#view-map .rt .dot.a{background:var(--accent);color:var(--accent-ink)}#view-map .rt .dot.b{background:var(--fg);color:var(--bg)}#view-map .rt .dot.h{background:var(--good);color:var(--bg)}
+.gcard{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface-2);padding:0}
+.gcard summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;cursor:pointer;font-weight:600;font-size:15px}
+.gcard summary::-webkit-details-marker{display:none}
+.gcard summary::after{content:"›";color:var(--muted);font-size:20px;transition:transform .15s;margin-left:2px}
+.gcard[open] summary::after{transform:rotate(90deg)}
+.gcard .gt{flex:1;min-width:0}.gcard .gm2,.gremind .gm2{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.gpin{color:var(--accent-text);margin-right:5px}
+.gtag{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);white-space:nowrap}
+.gtag.ok{color:var(--good)}
+.gbody{padding:0 12px 4px;font-size:15px;line-height:1.7;white-space:normal}
+.gcard .row{padding:0 12px 12px}
+.gbody.big{font-size:18px;line-height:1.85;padding:0}
+.gbig{font-size:21px;line-height:1.35;margin:2px 0}
+.gnow{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.gnowb{align-items:flex-start;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.gnl{margin-top:5px}.gnt{display:block;font-weight:600}.gnb{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:13px}
+.exeq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.exeq>div{background:var(--surface-2);border-radius:var(--r-sm);padding:10px 4px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.exeq small{font-size:11px;color:var(--muted)}.exeq b{font-size:15px}.exeq span{color:var(--muted);font-weight:700}
+.exeq .hi{background:color-mix(in srgb,var(--accent) 22%,var(--surface-2))}
+.exform{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--surface-2)}
+.exlist{display:flex;flex-direction:column}
+.exrow{display:grid;grid-template-columns:46px 1fr auto;gap:8px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 2px;color:var(--fg);font:inherit}
+.exrow .ed{font-size:12px;color:var(--muted);font-family:var(--font-num)}.exrow .ec{display:flex;flex-direction:column;min-width:0}.exrow .ec small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exrow .ea{font-weight:600;text-align:right}.exrow .ea small{color:var(--muted);font-weight:400;margin-left:2px}
+</style>
+
+<claude-header class="top">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">대리</div>
+    <div><h1>대리일지</h1><small id="todayLabel">&nbsp;</small></div>
+  </div>
+  <span class="sync" id="sync" data-s="">불러오는 중</span>
+</claude-header>
+
+<div class="wrap">
+  <div id="notice" hidden></div>
+
+  <!-- ===== 운행 ===== -->
+  <section id="view-drive" class="wrap" style="gap:16px">
+    <div id="gNow" class="banner gnowb" hidden></div>
+    <div id="editBanner" class="banner" hidden>
+      <span id="editBannerText"></span>
+      <button class="btn sm" id="backToActive" type="button">기록으로 돌아가기</button>
+    </div>
+
+    <!-- start -->
+    <div class="card" id="startPanel" hidden>
+      <div class="seg" id="modeSeg" role="tablist" aria-label="기록 방식">
+        <button type="button" role="tab" data-mode="live">지금 근무 시작</button>
+        <button type="button" role="tab" data-mode="past">지난 근무 추가</button>
+      </div>
+      <p class="muted" style="margin:0;font-size:13px" id="startHint"></p>
+      <div class="grid2">
+        <div class="field full"><label for="sStart">업무 시작 시각</label><input id="sStart" type="datetime-local"></div>
+        <div class="field full" id="sEndWrap" hidden><label for="sEnd">업무 마감 시각 (집 도착)</label><input id="sEnd" type="datetime-local"></div>
+        <div class="field full" id="sTransitWrap" hidden><label for="sTransit">이동 교통비</label><div class="suffix"><input id="sTransit" class="num" type="number" inputmode="numeric" placeholder="0"><span>원</span></div></div>
+        <div class="field full"><span class="label">날씨 <span style="font-weight:400">(여러 개 선택 가능)</span></span><div class="chips" id="sWeather"></div></div>
+        <div class="field"><label for="sTemp">기온</label><div class="suffix"><input id="sTemp" type="number" inputmode="decimal" placeholder="예: 2"><span>°C</span></div></div>
+        <div class="field" style="justify-content:flex-end"><label class="check" for="sHoliday"><input id="sHoliday" type="checkbox">공휴일·연휴</label></div>
+        <div class="field full"><label for="sMemo">메모 (선택)</label><textarea id="sMemo" rows="2" placeholder="예: 오늘 목표 10만원, 강남 위주로 대기"></textarea></div>
+      </div>
+      <div class="row"><button class="btn primary grow" id="startBtn" type="button">근무 시작</button><button class="btn" id="pastCancel" type="button" hidden>취소</button></div>
+    </div>
+
+    <!-- active / editing shift -->
+    <div id="shiftPanel" class="wrap" style="gap:16px" hidden>
+      <div class="card">
+        <div class="card-head"><h2 id="shTitle">근무</h2><span id="shState" class="pill"></span></div>
+        <div class="tiles" id="shTiles"></div>
+        <div class="muted" style="font-size:12px" id="shSub"></div>
+      </div>
+
+      <div class="card" id="tripCard">
+        <div class="card-head"><h2 id="tripFormTitle">콜 추가</h2><button class="btn sm" type="button" id="tripCancel" hidden>수정 취소</button></div>
+        <div class="grid2">
+          <div class="field full"><span class="label" id="tFromLab">출발지</span><button type="button" class="place-btn" id="tFromBtn" data-target="tFrom" aria-labelledby="tFromLab tFromBtn"></button><input type="hidden" id="tFrom"><input type="hidden" id="tFromCode"></div>
+          <div class="field full"><span class="label" id="tToLab">도착지</span><button type="button" class="place-btn" id="tToBtn" data-target="tTo" aria-labelledby="tToLab tToBtn"></button><input type="hidden" id="tTo"><input type="hidden" id="tToCode"></div>
+          <div class="field full">
+            <label for="tFare">금액 (고객 결제 요금)</label>
+            <div class="suffix"><input id="tFare" class="num" type="number" inputmode="numeric" step="1000" placeholder="25000"><span>원</span></div>
+            <div class="chips" id="fareChips"></div>
+          </div>
+          <div class="field"><label for="tTip">팁</label><div class="suffix"><input id="tTip" class="num" type="number" inputmode="numeric" step="1000" placeholder="0"><span>원</span></div></div>
+          <div class="field"><label for="tRate">수수료율</label><div class="suffix"><input id="tRate" class="num" type="number" inputmode="decimal" value="20"><span>%</span></div></div>
+          <div class="field"><label for="tAt">콜 잡은 시각 <span style="font-weight:400">(비우면 자동)</span></label><input id="tAt" type="time"></div>
+          <div class="field"><label for="tMin">운행시간</label><div class="suffix"><input id="tMin" class="num" type="number" inputmode="numeric" placeholder="30"><span>분</span></div></div>
+          <div class="field full"><div class="chips" id="minChips"></div></div>
+          <div class="field full"><span class="label">플랫폼</span><div class="chips" id="tPlat"></div></div>
+          <div class="field full"><label for="tMemo">메모 (선택)</label><input id="tMemo" placeholder="예: 경유 1곳, 주차 어려움, 수동"></div>
+        </div>
+        <div class="calc" id="tCalc"></div>
+        <button class="btn primary block" id="tripSave" type="button">콜 저장</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>콜 기록</h2><span class="pill num" id="tripCount">0건</span></div>
+        <div class="trips" id="tripList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>근무 메모</h2><span class="muted" style="font-size:12px" id="memoState"></span></div>
+        <textarea id="shMemo" rows="4" placeholder="콜 많았던 지역, 손님 특이사항, 다음에 참고할 점 등 자유롭게 적어요"></textarea>
+        <button class="btn block" id="memoSave" type="button">메모 저장</button>
+      </div>
+
+      <div class="card" id="endPanel">
+        <div class="card-head"><h2>집 도착</h2></div>
+        <div class="grid2">
+          <div class="field full"><label for="eEnd">업무 마감 시각 (집 도착 · 비우면 지금)</label><input id="eEnd" type="datetime-local"></div>
+          <div class="field full"><label for="eTransit">이동 교통비 (복귀 택시·버스·킥보드 등 합계)</label><div class="suffix"><input id="eTransit" class="num" type="number" inputmode="numeric" placeholder="0"><span>원</span></div></div>
+        </div>
+        <button class="btn primary block" id="endBtn" type="button">근무 종료</button>
+      </div>
+
+      <div class="card">
+        <details class="meta-box" id="metaBox" style="border-top:0;padding-top:0">
+          <summary>근무 정보 수정</summary>
+          <div class="grid2">
+            <div class="field full"><label for="mStart">업무 시작</label><input id="mStart" type="datetime-local"></div>
+            <div class="field full" id="mEndWrap"><label for="mEnd">업무 마감 (집 도착)</label><input id="mEnd" type="datetime-local"></div>
+            <div class="field full"><span class="label">날씨 <span style="font-weight:400">(여러 개 선택 가능)</span></span><div class="chips" id="mWeather"></div></div>
+            <div class="field"><label for="mTemp">기온</label><div class="suffix"><input id="mTemp" type="number" inputmode="decimal"><span>°C</span></div></div>
+            <div class="field"><label for="mTransit">이동 교통비</label><div class="suffix"><input id="mTransit" class="num" type="number" inputmode="numeric"><span>원</span></div></div>
+            <div class="field full"><label class="check" for="mHoliday"><input id="mHoliday" type="checkbox">공휴일·연휴</label></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary grow" id="metaSave" type="button">근무 정보 저장</button>
+            <button class="btn danger" id="shiftDel" type="button">근무 삭제</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 기록 ===== -->
+  <section id="view-log" class="wrap" style="gap:14px" hidden>
+    <button class="btn block" id="addPastBtn" type="button">+ 지난 근무 추가</button>
+    <div class="month-nav">
+      <button class="icon-btn" id="mPrev" type="button" aria-label="이전 달">‹</button>
+      <span class="m" id="mLabel"></span>
+      <button class="icon-btn" id="mNext" type="button" aria-label="다음 달">›</button>
+    </div>
+    <div class="tiles" id="mTiles"></div>
+    <div class="list" id="shiftList"></div>
+  </section>
+
+  <!-- ===== 통계 ===== -->
+  <section id="view-stats" class="wrap" style="gap:16px" hidden>
+    <div class="chips" id="periodChips"></div>
+    <div class="tiles" id="kTiles"></div>
+    <div class="card" id="expCard">
+      <div class="card-head"><h2>경비</h2><button class="btn sm primary" id="exAdd" type="button">+ 경비 추가</button></div>
+      <div id="exSum"></div>
+      <div id="exBars"></div>
+      <div id="exForm" class="exform" hidden></div>
+      <div id="exList" class="exlist"></div>
+    </div>
+    <div class="stat-grid" id="statGrid"></div>
+    <div class="card">
+      <div class="card-head"><h2>PDF 리포트</h2></div>
+      <p class="muted" style="margin:0;font-size:13px">기간을 고르면 요약과 날짜별 콜 내역(출발지·도착지·금액·수수료·플랫폼·메모)을 A4 PDF로 정리해 저장해요.</p>
+      <select id="pdfMonth" aria-label="PDF 기간"></select>
+      <button class="btn primary block" id="pdfBtn" type="button">PDF 저장</button>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>데이터 내보내기</h2></div>
+      <p class="muted" style="margin:0;font-size:13px">콜 한 건이 한 줄인 CSV예요. 엑셀이나 구글시트에서 바로 열려요. 전체 기간이 들어가요.</p>
+      <button class="btn block" id="exportBtn" type="button">CSV 저장</button>
+    </div>
+  </section>
+
+  <!-- ===== 가이드 ===== -->
+  <section id="view-guide" class="wrap" style="gap:14px" hidden>
+    <div class="row" style="justify-content:space-between"><div class="chips" id="gModeChips"><button type="button" class="chip" data-m="list">가이드</button><button type="button" class="chip" data-m="remind">리마인드</button></div><button class="btn primary sm" id="gNew" type="button">+ 새 가이드</button></div>
+    <div class="card" id="gEditor" hidden></div>
+    <div id="gBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+
+  <!-- ===== 지도 ===== -->
+  <section id="view-map" class="wrap" style="gap:14px" hidden>
+<div class="layout">
+  <section class="card" id="geo-routeCard">
+    <div class="row" style="justify-content:space-between"><h2>출발지 → 도착지</h2><button type="button" class="btn sm" id="geo-swap">출발↔도착 바꾸기</button></div>
+    <div class="field pk" id="geo-pk-from"></div>
+    <div class="field pk" id="geo-pk-to"></div>
+    <div class="field pk" id="geo-pk-base"></div>
+    <div id="geo-route"></div>
+  </section>
+  <div class="mapcol">
+    <div class="mapcard">
+      <div class="mapwrap" id="geo-mapwrap">
+        <svg id="geo-svg" role="img" aria-label="서울 인천 경기 시군구 지도">
+          <g id="geo-world"><g id="geo-units"></g><g id="geo-sidoLines"></g><path id="geo-selOutline" class="selp" d=""></path></g>
+          <g id="geo-overlay"></g>
+        </svg>
+        <div class="zoom"><button type="button" id="geo-zin" aria-label="확대">+</button><button type="button" id="geo-zout" aria-label="축소">−</button><button type="button" id="geo-zfit" class="fit" aria-label="전체 보기">전체</button></div>
+        <div class="loading" id="geo-loading"><span>지도를 불러오는 중…</span></div>
+      </div>
+      <div class="inset" id="geo-insetWrap" hidden><div class="inset-h"><span><b>서울 확대</b> · 서울과 맞닿은 지역</span><span>눌러서 선택</span></div><svg id="geo-inset" role="img" aria-label="서울 확대 지도"></svg></div>
+      <div class="selbar" id="geo-selbar" hidden></div>
+      <div class="legend" id="geo-legend"></div>
+    </div>
+  </div>
+  <section id="geo-panelMap" class="card">
+    <div class="field"><span class="lab">지도 색칠 기준</span><div class="chips" id="geo-layerChips"></div></div>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:150px"><span class="lab">표시 단위</span>
+        <div class="gseg" data-seg="merge"><button type="button" data-v="1">시 단위</button><button type="button" data-v="0">구 단위</button></div></div>
+      <div class="field" style="flex:1;min-width:150px"><span class="lab">구·시 이름</span>
+        <div class="gseg" data-seg="labels"><button type="button" data-v="all">모두 보기</button><button type="button" data-v="auto">확대할 때만</button></div></div>
+      <div class="field" style="flex:1;min-width:150px"><span class="lab">동 표시 (확대하면 나와요)</span>
+        <div class="gseg" data-seg="dong"><button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
+      <div class="field" style="flex:1;min-width:150px"><span class="lab">서울 확대창</span>
+        <div class="gseg" data-seg="inset"><button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
+    </div>
+    <p class="note">지도의 동은 행정동 기준이에요. 기록 화면의 법정동과 이름이 다른 곳(예: 봉천동 → 청룡동·보라매동 등)이 있어요. 거리는 지역 중심점끼리의 직선거리이고, 차 시간은 어림값이에요.</p>
+  </section>
+</div>
+    <div class="toast" id="geo-toast" hidden></div>
+  </section>
+</div>
+
+<div class="sheet-back" id="sheetBack" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle">출발지 선택</h2><button type="button" class="btn sm" id="sheetClose">닫기</button></div>
+    <div class="sheet-search"><input id="placeQ" type="search" autocomplete="off" placeholder="동·읍·면 이름 검색 (예: 역삼, 정자, 청평)"></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+<script type="application/json" id="regionData">{"서울":{"강남구":[["개포동","1168010300"],["논현동","1168010800"],["대치동","1168010600"],["도곡동","1168011800"],["삼성동","1168010500"],["세곡동","1168011100"],["수서동","1168011500"],["신사동","1168010700"],["압구정동","1168011000"],["역삼동","1168010100"],["율현동","1168011300"],["일원동","1168011400"],["자곡동","1168011200"],["청담동","1168010400"]],"강동구":[["강일동","1174011000"],["고덕동","1174010200"],["길동","1174010500"],["둔촌동","1174010600"],["명일동","1174010100"],["상일동","1174010300"],["성내동","1174010800"],["암사동","1174010700"],["천호동","1174010900"]],"강북구":[["미아동","1130510100"],["번동","1130510200"],["수유동","1130510300"],["우이동","1130510400"]],"강서구":[["가양동","1150010400"],["개화동","1150011000"],["공항동","1150010800"],["과해동","1150011100"],["내발산동","1150010600"],["등촌동","1150010200"],["마곡동","1150010500"],["방화동","1150010900"],["염창동","1150010100"],["오곡동","1150011200"],["오쇠동","1150011300"],["외발산동","1150010700"],["화곡동","1150010300"]],"관악구":[["남현동","1162010300"],["봉천동","1162010100"],["신림동","1162010200"]],"광진구":[["광장동","1121510400"],["구의동","1121510300"],["군자동","1121510900"],["능동","1121510200"],["자양동","1121510500"],["중곡동","1121510100"],["화양동","1121510700"]],"구로구":[["가리봉동","1153010300"],["개봉동","1153010700"],["고척동","1153010600"],["구로동","1153010200"],["궁동","1153010900"],["신도림동","1153010100"],["오류동","1153010800"],["온수동","1153011000"],["천왕동","1153011100"],["항동","1153011200"]],"금천구":[["가산동","1154510100"],["독산동","1154510200"],["시흥동","1154510300"]],"노원구":[["공릉동","1135010300"],["상계동","1135010500"],["월계동","1135010200"],["중계동","1135010600"],["하계동","1135010400"]],"도봉구":[["도봉동","1132010800"],["방학동","1132010600"],["쌍문동","1132010500"],["창동","1132010700"]],"동대문구":[["답십리동","1123010500"],["신설동","1123010100"],["용두동","1123010200"],["이문동","1123011000"],["장안동","1123010600"],["전농동","1123010400"],["제기동","1123010300"],["청량리동","1123010700"],["회기동","1123010800"],["휘경동","1123010900"]],"동작구":[["노량진동","1159010100"],["대방동","1159010800"],["동작동","1159010600"],["본동","1159010400"],["사당동","1159010700"],["상도1동","1159010300"],["상도동","1159010200"],["신대방동","1159010900"],["흑석동","1159010500"]],"마포구":[["공덕동","1144010200"],["구수동","1144011300"],["노고산동","1144011000"],["당인동","1144011800"],["대흥동","1144010800"],["도화동","1144010400"],["동교동","1144012100"],["마포동","1144010700"],["망원동","1144012300"],["상수동","1144011500"],["상암동","1144012700"],["서교동","1144012000"],["성산동","1144012500"],["신공덕동","1144010300"],["신수동","1144011100"],["신정동","1144011700"],["아현동","1144010100"],["연남동","1144012400"],["염리동","1144010900"],["용강동","1144010500"],["중동","1144012600"],["창전동","1144011400"],["토정동","1144010600"],["하중동","1144011600"],["합정동","1144012200"],["현석동","1144011200"]],"서대문구":[["남가좌동","1141012000"],["냉천동","1141010500"],["대신동","1141011300"],["대현동","1141011200"],["미근동","1141010400"],["봉원동","1141011500"],["북가좌동","1141011900"],["북아현동","1141011000"],["신촌동","1141011400"],["연희동","1141011700"],["영천동","1141010800"],["옥천동","1141010700"],["창천동","1141011600"],["천연동","1141010600"],["충정로2가","1141010100"],["충정로3가","1141010200"],["합동","1141010300"],["현저동","1141010900"],["홍은동","1141011800"],["홍제동","1141011100"]],"서초구":[["내곡동","1165010900"],["반포동","1165010700"],["방배동","1165010100"],["서초동","1165010800"],["신원동","1165011100"],["양재동","1165010200"],["염곡동","1165011000"],["우면동","1165010300"],["원지동","1165010400"],["잠원동","1165010600"]],"성동구":[["금호동1가","1120010900"],["금호동2가","1120011000"],["금호동3가","1120011100"],["금호동4가","1120011200"],["도선동","1120010400"],["마장동","1120010500"],["사근동","1120010600"],["상왕십리동","1120010100"],["성수동1가","1120011400"],["성수동2가","1120011500"],["송정동","1120011800"],["옥수동","1120011300"],["용답동","1120012200"],["응봉동","1120010800"],["하왕십리동","1120010200"],["행당동","1120010700"],["홍익동","1120010300"]],"성북구":[["길음동","1129013400"],["돈암동","1129010300"],["동선동1가","1129011600"],["동선동2가","1129011700"],["동선동3가","1129011800"],["동선동4가","1129011900"],["동선동5가","1129012000"],["동소문동1가","1129010400"],["동소문동2가","1129010500"],["동소문동3가","1129010600"],["동소문동4가","1129010700"],["동소문동5가","1129010800"],["동소문동6가","1129010900"],["동소문동7가","1129011000"],["보문동1가","1129013000"],["보문동2가","1129013100"],["보문동3가","1129013200"],["보문동4가","1129012600"],["보문동5가","1129012700"],["보문동6가","1129012800"],["보문동7가","1129012900"],["삼선동1가","1129011100"],["삼선동2가","1129011200"],["삼선동3가","1129011300"],["삼선동4가","1129011400"],["삼선동5가","1129011500"],["상월곡동","1129013700"],["석관동","1129013900"],["성북동","1129010100"],["성북동1가","1129010200"],["안암동1가","1129012100"],["안암동2가","1129012200"],["안암동3가","1129012300"],["안암동4가","1129012400"],["안암동5가","1129012500"],["장위동","1129013800"],["정릉동","1129013300"],["종암동","1129013500"],["하월곡동","1129013600"]],"송파구":[["가락동","1171010700"],["거여동","1171011300"],["마천동","1171011400"],["문정동","1171010800"],["방이동","1171011100"],["삼전동","1171010600"],["석촌동","1171010500"],["송파동","1171010400"],["신천동","1171010200"],["오금동","1171011200"],["잠실동","1171010100"],["장지동","1171010900"],["풍납동","1171010300"]],"양천구":[["목동","1147010200"],["신월동","1147010300"],["신정동","1147010100"]],"영등포구":[["당산동","1156011700"],["당산동1가","1156011100"],["당산동2가","1156011200"],["당산동3가","1156011300"],["당산동4가","1156011400"],["당산동5가","1156011500"],["당산동6가","1156011600"],["대림동","1156013300"],["도림동","1156011800"],["문래동1가","1156011900"],["문래동2가","1156012000"],["문래동3가","1156012100"],["문래동4가","1156012200"],["문래동5가","1156012300"],["문래동6가","1156012400"],["신길동","1156013200"],["양평동","1156013400"],["양평동1가","1156012500"],["양평동2가","1156012600"],["양평동3가","1156012700"],["양평동4가","1156012800"],["양평동5가","1156012900"],["양평동6가","1156013000"],["양화동","1156013100"],["여의도동","1156011000"],["영등포동","1156010100"],["영등포동1가","1156010200"],["영등포동2가","1156010300"],["영등포동3가","1156010400"],["영등포동4가","1156010500"],["영등포동5가","1156010600"],["영등포동6가","1156010700"],["영등포동7가","1156010800"],["영등포동8가","1156010900"]],"용산구":[["갈월동","1117010400"],["남영동","1117010500"],["도원동","1117012000"],["동빙고동","1117013200"],["동자동","1117010700"],["문배동","1117012200"],["보광동","1117013600"],["산천동","1117011500"],["서계동","1117010800"],["서빙고동","1117013300"],["신계동","1117012300"],["신창동","1117011400"],["용문동","1117012100"],["용산동1가","1117010600"],["용산동2가","1117010200"],["용산동3가","1117012600"],["용산동4가","1117010300"],["용산동5가","1117012700"],["용산동6가","1117013500"],["원효로1가","1117011200"],["원효로2가","1117011300"],["원효로3가","1117011700"],["원효로4가","1117011800"],["이촌동","1117012900"],["이태원동","1117013000"],["주성동","1117013400"],["청암동","1117011600"],["청파동1가","1117010900"],["청파동2가","1117011000"],["청파동3가","1117011100"],["한강로1가","1117012400"],["한강로2가","1117012500"],["한강로3가","1117012800"],["한남동","1117013100"],["효창동","1117011900"],["후암동","1117010100"]],"은평구":[["갈현동","1138010400"],["구산동","1138010500"],["녹번동","1138010200"],["대조동","1138010600"],["불광동","1138010300"],["수색동","1138010100"],["신사동","1138010900"],["역촌동","1138010800"],["응암동","1138010700"],["증산동","1138011000"],["진관동","1138011400"]],"종로구":[["가회동","1111014600"],["견지동","1111012900"],["경운동","1111013400"],["계동","1111014800"],["공평동","1111012700"],["관수동","1111015500"],["관철동","1111013500"],["관훈동","1111012800"],["교남동","1111017600"],["교북동","1111018000"],["구기동","1111018200"],["궁정동","1111010300"],["권농동","1111013100"],["낙원동","1111013700"],["내수동","1111011800"],["내자동","1111011400"],["누상동","1111010900"],["누하동","1111011000"],["당주동","1111011700"],["도렴동","1111011600"],["돈의동","1111015300"],["동숭동","1111016800"],["명륜1가","1111017000"],["명륜2가","1111017100"],["명륜3가","1111017300"],["명륜4가","1111017200"],["묘동","1111015100"],["무악동","1111018700"],["봉익동","1111015200"],["부암동","1111018400"],["사간동","1111014400"],["사직동","1111011500"],["삼청동","1111014000"],["서린동","1111012300"],["세종로","1111011900"],["소격동","1111014200"],["송월동","1111017800"],["송현동","1111014500"],["수송동","1111012400"],["숭인동","1111017500"],["신교동","1111010200"],["신문로1가","1111012000"],["신문로2가","1111012100"],["신영동","1111018600"],["안국동","1111014100"],["연건동","1111016600"],["연지동","1111016000"],["예지동","1111015800"],["옥인동","1111011100"],["와룡동","1111013000"],["운니동","1111013200"],["원남동","1111015900"],["원서동","1111014900"],["이화동","1111016500"],["익선동","1111013300"],["인사동","1111013600"],["인의동","1111015700"],["장사동","1111015400"],["재동","1111014700"],["적선동","1111010700"],["종로1가","1111012600"],["종로2가","1111013800"],["종로3가","1111015600"],["종로4가","1111016100"],["종로5가","1111016300"],["종로6가","1111016400"],["중학동","1111012500"],["창성동","1111010500"],["창신동","1111017400"],["청운동","1111010100"],["청진동","1111012200"],["체부동","1111011200"],["충신동","1111016700"],["통의동","1111010600"],["통인동","1111010800"],["팔판동","1111013900"],["평동","1111017700"],["평창동","1111018300"],["필운동","1111011300"],["행촌동","1111018100"],["혜화동","1111016900"],["홍지동","1111018500"],["홍파동","1111017900"],["화동","1111014300"],["효자동","1111010400"],["효제동","1111016200"],["훈정동","1111015000"]],"중구":[["광희동1가","1114014500"],["광희동2가","1114014600"],["남대문로1가","1114010600"],["남대문로2가","1114011500"],["남대문로3가","1114011600"],["남대문로4가","1114011700"],["남대문로5가","1114011800"],["남산동1가","1114012800"],["남산동2가","1114012900"],["남산동3가","1114013000"],["남창동","1114011200"],["남학동","1114014000"],["다동","1114010200"],["만리동1가","1114017300"],["만리동2가","1114017400"],["명동1가","1114012600"],["명동2가","1114012700"],["무교동","1114010100"],["무학동","1114016400"],["묵정동","1114013600"],["방산동","1114015300"],["봉래동1가","1114011900"],["봉래동2가","1114012000"],["북창동","1114011300"],["산림동","1114015700"],["삼각동","1114010700"],["서소문동","1114016600"],["소공동","1114011100"],["수표동","1114011000"],["수하동","1114010800"],["순화동","1114016800"],["신당동","1114016200"],["쌍림동","1114014700"],["예관동","1114013500"],["예장동","1114014200"],["오장동","1114015400"],["을지로1가","1114010400"],["을지로2가","1114010500"],["을지로3가","1114015500"],["을지로4가","1114015000"],["을지로5가","1114015100"],["을지로6가","1114014800"],["을지로7가","1114014900"],["의주로1가","1114016900"],["의주로2가","1114017200"],["인현동1가","1114016000"],["인현동2가","1114013400"],["입정동","1114015600"],["장교동","1114010900"],["장충동1가","1114014300"],["장충동2가","1114014400"],["저동1가","1114013100"],["저동2가","1114016100"],["정동","1114016700"],["주교동","1114015200"],["주자동","1114014100"],["중림동","1114017100"],["초동","1114015900"],["충무로1가","1114012400"],["충무로2가","1114012500"],["충무로3가","1114015800"],["충무로4가","1114013200"],["충무로5가","1114013300"],["충정로1가","1114017000"],["태평로1가","1114010300"],["태평로2가","1114011400"],["필동1가","1114013700"],["필동2가","1114013800"],["필동3가","1114013900"],["황학동","1114016500"],["회현동1가","1114012100"],["회현동2가","1114012200"],["회현동3가","1114012300"],["흥인동","1114016300"]],"중랑구":[["망우동","1126010500"],["면목동","1126010100"],["묵동","1126010400"],["상봉동","1126010200"],["신내동","1126010600"],["중화동","1126010300"]]},"경기":{"가평군":[["가평읍","4182025000"],["북면","4182035000"],["상면","4182033000"],["설악면","4182031000"],["조종면","4182034500"],["청평면","4182032500"]],"고양시 덕양구":[["강매동","4128112400"],["고양동","4128111600"],["관산동","4128111800"],["내곡동","4128112100"],["내유동","4128111900"],["대자동","4128111700"],["대장동","4128112200"],["덕은동","4128113100"],["도내동","4128110500"],["동산동","4128111200"],["벽제동","4128111400"],["북한동","4128110700"],["삼송동","4128111100"],["선유동","4128111500"],["성사동","4128110600"],["신원동","4128110300"],["신평동","4128112700"],["오금동","4128111000"],["용두동","4128111300"],["원당동","4128110200"],["원흥동","4128110400"],["주교동","4128110100"],["지축동","4128110900"],["토당동","4128112000"],["행신동","4128112800"],["행주내동","4128112500"],["행주외동","4128112600"],["향동동","4128113200"],["현천동","4128113000"],["화전동","4128112900"],["화정동","4128112300"],["효자동","4128110800"]],"고양시 일산동구":[["마두동","4128510500"],["문봉동","4128511200"],["백석동","4128510600"],["사리현동","4128510900"],["산황동","4128510800"],["설문동","4128511100"],["성석동","4128511300"],["식사동","4128510100"],["장항동","4128510400"],["정발산동","4128510300"],["중산동","4128510200"],["지영동","4128511000"],["풍동","4128510700"]],"고양시 일산서구":[["가좌동","4128710600"],["구산동","4128710700"],["대화동","4128710400"],["덕이동","4128710500"],["법곳동","4128710800"],["일산동","4128710100"],["주엽동","4128710200"],["탄현동","4128710300"]],"과천시":[["갈현동","4129010300"],["과천동","4129010500"],["관문동","4129010100"],["막계동","4129010400"],["문원동","4129010200"],["별양동","4129010900"],["부림동","4129011000"],["원문동","4129010800"],["주암동","4129010600"],["중앙동","4129010700"]],"광명시":[["가학동","4121010700"],["광명동","4121010100"],["노온사동","4121010500"],["소하동","4121010400"],["옥길동","4121010800"],["일직동","4121010600"],["철산동","4121010200"],["하안동","4121010300"]],"광주시":[["경안동","4161010100"],["고산동","4161011400"],["곤지암읍","4161025900"],["남종면","4161035000"],["남한산성면","4161037000"],["능평동","4161011600"],["도척면","4161033000"],["매산동","4161011900"],["목동","4161011300"],["목현동","4161010600"],["문형동","4161011700"],["삼동","4161010700"],["송정동","4161010300"],["신현동","4161011500"],["쌍령동","4161010200"],["양벌동","4161012000"],["역동","4161011200"],["장지동","4161011100"],["중대동","4161010800"],["직동","4161010900"],["초월읍","4161025300"],["추자동","4161011800"],["탄벌동","4161010500"],["태전동","4161011000"],["퇴촌면","4161034000"],["회덕동","4161010400"]],"구리시":[["갈매동","4131010100"],["교문동","4131010400"],["사노동","4131010200"],["수택동","4131010500"],["아천동","4131010600"],["인창동","4131010300"],["토평동","4131010700"]],"군포시":[["금정동","4141010500"],["당동","4141010100"],["당정동","4141010200"],["대야미동","4141010800"],["도마교동","4141010900"],["둔대동","4141010600"],["부곡동","4141010300"],["산본동","4141010400"],["속달동","4141010700"]],"김포시":[["감정동","4157010500"],["걸포동","4157010200"],["고촌읍","4157025300"],["구래동","4157010900"],["대곶면","4157034000"],["마산동","4157010800"],["북변동","4157010100"],["사우동","4157010600"],["양촌읍","4157025600"],["운양동","4157010300"],["월곶면","4157035000"],["장기동","4157010400"],["통진읍","4157025000"],["풍무동","4157010700"],["하성면","4157036000"]],"남양주시":[["금곡동","4136010300"],["다산동","4136011200"],["도농동","4136011000"],["별내동","4136011100"],["별내면","4136031000"],["삼패동","4136010600"],["수동면","4136034000"],["수석동","4136010800"],["오남읍","4136026200"],["와부읍","4136025000"],["이패동","4136010500"],["일패동","4136010400"],["조안면","4136036000"],["지금동","4136010900"],["진건읍","4136025900"],["진접읍","4136025300"],["퇴계원읍","4136026500"],["평내동","4136010200"],["호평동","4136010100"],["화도읍","4136025600"]],"동두천시":[["걸산동","4125010500"],["광암동","4125010400"],["동두천동","4125010700"],["보산동","4125010600"],["상봉암동","4125010900"],["상패동","4125011200"],["생연동","4125010300"],["송내동","4125010100"],["안흥동","4125010800"],["지행동","4125010200"],["탑동동","4125011100"],["하봉암동","4125011000"]],"부천시 소사구":[["계수동","4119410700"],["괴안동","4119410400"],["범박동","4119410300"],["소사본동","4119410100"],["송내동","4119410500"],["심곡본동","4119410200"],["옥길동","4119410600"]],"부천시 오정구":[["고강동","4119610500"],["내동","4119610800"],["대장동","4119610600"],["삼정동","4119610700"],["여월동","4119610200"],["오정동","4119610100"],["원종동","4119610400"],["작동","4119610300"]],"부천시 원미구":[["도당동","4119210400"],["상동","4119210900"],["소사동","4119210600"],["심곡동","4119210200"],["약대동","4119210500"],["역곡동","4119210700"],["원미동","4119210100"],["중동","4119210800"],["춘의동","4119210300"]],"성남시 분당구":[["구미동","4113511400"],["궁내동","4113511200"],["금곡동","4113511100"],["대장동","4113511600"],["동원동","4113511300"],["백현동","4113511000"],["분당동","4113510100"],["삼평동","4113510900"],["서현동","4113510500"],["석운동","4113511700"],["수내동","4113510200"],["야탑동","4113510700"],["운중동","4113511500"],["율동","4113510400"],["이매동","4113510600"],["정자동","4113510300"],["판교동","4113510800"],["하산운동","4113511800"]],"성남시 수정구":[["고등동","4113111200"],["금토동","4113111600"],["단대동","4113110400"],["둔전동","4113111400"],["복정동","4113110700"],["사송동","4113111700"],["산성동","4113110500"],["상적동","4113111300"],["수진동","4113110300"],["시흥동","4113111500"],["신촌동","4113110900"],["신흥동","4113110100"],["심곡동","4113111100"],["양지동","4113110600"],["오야동","4113111000"],["창곡동","4113110800"],["태평동","4113110200"]],"성남시 중원구":[["갈현동","4113310800"],["금광동","4113310300"],["도촌동","4113310700"],["상대원동","4113310500"],["성남동","4113310100"],["여수동","4113310600"],["은행동","4113310400"],["중앙동","4113313200"],["하대원동","4113310900"]],"수원시 권선구":[["고색동","4111312800"],["곡반정동","4111313600"],["구운동","4111313200"],["권선동","4111313700"],["금곡동","4111313400"],["당수동","4111314100"],["대황교동","4111313900"],["서둔동","4111313100"],["세류동","4111312600"],["오목천동","4111312900"],["입북동","4111314000"],["장지동","4111313800"],["탑동","4111313300"],["평동","4111312700"],["평리동","4111313000"],["호매실동","4111313500"]],"수원시 영통구":[["망포동","4111710700"],["매탄동","4111710100"],["신동","4111710600"],["영통동","4111710500"],["원천동","4111710200"],["이의동","4111710300"],["하동","4111710400"]],"수원시 장안구":[["상광교동","4111113800"],["송죽동","4111113500"],["연무동","4111113700"],["영화동","4111113400"],["율전동","4111113200"],["이목동","4111113100"],["정자동","4111113000"],["조원동","4111113600"],["천천동","4111113300"],["파장동","4111112900"],["하광교동","4111113900"]],"수원시 팔달구":[["고등동","4111513700"],["교동","4111513200"],["구천동","4111512600"],["남수동","4111512700"],["남창동","4111512300"],["매교동","4111513300"],["매산로1가","4111513400"],["매산로2가","4111513500"],["매산로3가","4111513600"],["매향동","4111512800"],["북수동","4111512900"],["신풍동","4111513000"],["영동","4111512400"],["우만동","4111514000"],["인계동","4111514100"],["장안동","4111513100"],["중동","4111512500"],["지동","4111513900"],["팔달로1가","4111512000"],["팔달로2가","4111512100"],["팔달로3가","4111512200"],["화서동","4111513800"]],"시흥시":[["거모동","4139012700"],["계수동","4139011300"],["과림동","4139011200"],["광석동","4139012100"],["군자동","4139012800"],["금이동","4139011000"],["논곡동","4139012500"],["능곡동","4139011800"],["대야동","4139010100"],["도창동","4139010900"],["매화동","4139010800"],["목감동","4139012600"],["무지내동","4139013400"],["물왕동","4139012200"],["미산동","4139010500"],["방산동","4139010300"],["배곧동","4139013500"],["산현동","4139012300"],["신천동","4139010200"],["안현동","4139010700"],["월곶동","4139013100"],["은행동","4139010600"],["장곡동","4139013000"],["장현동","4139012900"],["정왕동","4139013200"],["조남동","4139012400"],["죽율동","4139013300"],["포동","4139010400"],["하상동","4139012000"],["하중동","4139011900"],["화정동","4139011700"]],"안산시 단원구":[["고잔동","4127310100"],["대부남동","4127311200"],["대부동동","4127311000"],["대부북동","4127311100"],["목내동","4127310600"],["선감동","4127311300"],["선부동","4127310900"],["성곡동","4127310400"],["신길동","4127310300"],["와동","4127310200"],["원곡동","4127310800"],["원시동","4127310500"],["초지동","4127310700"],["풍도동","4127311400"],["화정동","4127311500"]],"안산시 상록구":[["건건동","4127111100"],["본오동","4127110400"],["부곡동","4127110700"],["사동","4127110300"],["사사동","4127111200"],["성포동","4127110800"],["수암동","4127111300"],["양상동","4127110600"],["월피동","4127110900"],["이동","4127110200"],["일동","4127110100"],["장상동","4127111400"],["장하동","4127111500"],["팔곡이동","4127110500"],["팔곡일동","4127111000"]],"안성시":[["가사동","4155012600"],["가현동","4155012700"],["계동","4155012100"],["고삼면","4155042000"],["공도읍","4155025000"],["구포동","4155010500"],["금광면","4155032000"],["금산동","4155011400"],["금석동","4155012000"],["낙원동","4155010900"],["당왕동","4155012500"],["대덕면","4155035000"],["대천동","4155011600"],["도기동","4155012400"],["동본동","4155010600"],["명륜동","4155010700"],["미양면","4155034000"],["발화동","4155013200"],["보개면","4155031000"],["봉남동","4155010400"],["봉산동","4155010100"],["사곡동","4155012300"],["삼죽면","4155041000"],["서운면","4155033000"],["서인동","4155011700"],["석정동","4155011800"],["성남동","4155011100"],["숭인동","4155010200"],["신건지동","4155012800"],["신모산동","4155013000"],["신소현동","4155012900"],["신흥동","4155011200"],["아양동","4155011900"],["양성면","4155036000"],["연지동","4155011500"],["영동","4155010300"],["옥산동","4155012200"],["옥천동","4155010800"],["원곡면","4155038000"],["인지동","4155011300"],["일죽면","4155039000"],["죽산면","4155040000"],["중리동","4155013300"],["창전동","4155011000"],["현수동","4155013100"]],"안양시 동안구":[["관양동","4117310200"],["비산동","4117310100"],["평촌동","4117310300"],["호계동","4117310400"]],"안양시 만안구":[["박달동","4117110300"],["석수동","4117110200"],["안양동","4117110100"]],"양주시":[["고암동","4163011500"],["고읍동","4163010900"],["광사동","4163010600"],["광적면","4163033000"],["남면","4163032000"],["남방동","4163010300"],["덕계동","4163011600"],["덕정동","4163011000"],["마전동","4163010400"],["만송동","4163010700"],["백석읍","4163025000"],["봉양동","4163011100"],["산북동","4163010500"],["삼숭동","4163010800"],["어둔동","4163010200"],["옥정동","4163011400"],["유양동","4163010100"],["율정동","4163011300"],["은현면","4163031000"],["장흥면","4163034000"],["회암동","4163011200"],["회정동","4163011700"]],"양평군":[["강상면","4183031000"],["강하면","4183032000"],["개군면","4183041000"],["단월면","4183036000"],["서종면","4183035000"],["양동면","4183038000"],["양서면","4183033000"],["양평읍","4183025000"],["옥천면","4183034000"],["용문면","4183040000"],["지평면","4183039500"],["청운면","4183037000"]],"여주시":[["가남읍","4167025000"],["가업동","4167011000"],["강천면","4167037000"],["교동","4167010800"],["금사면","4167033000"],["능현동","4167011600"],["단현동","4167010500"],["대신면","4167035000"],["매룡동","4167011900"],["멱곡동","4167011700"],["북내면","4167036000"],["산북면","4167038000"],["삼교동","4167011400"],["상거동","4167011200"],["상동","4167010100"],["세종대왕면","4167034500"],["신진동","4167010600"],["연라동","4167011100"],["연양동","4167011800"],["오금동","4167012300"],["오학동","4167012100"],["우만동","4167010400"],["월송동","4167010900"],["점동면","4167031000"],["점봉동","4167011500"],["창동","4167010300"],["천송동","4167012000"],["하거동","4167011300"],["하동","4167010700"],["현암동","4167012200"],["홍문동","4167010200"],["흥천면","4167032000"]],"연천군":[["군남면","4180031000"],["미산면","4180034000"],["백학면","4180033000"],["신서면","4180036000"],["연천읍","4180025000"],["왕징면","4180035000"],["장남면","4180038000"],["전곡읍","4180025300"],["중면","4180037000"],["청산면","4180032000"]],"오산시":[["가수동","4137012100"],["가장동","4137010600"],["갈곶동","4137012400"],["고현동","4137012200"],["궐동","4137010400"],["금암동","4137010700"],["내삼미동","4137011000"],["누읍동","4137012000"],["두곡동","4137011800"],["벌음동","4137011700"],["부산동","4137010200"],["서동","4137011600"],["서랑동","4137011500"],["세교동","4137011300"],["수청동","4137010800"],["양산동","4137011200"],["오산동","4137010100"],["외삼미동","4137011100"],["원동","4137010300"],["은계동","4137010900"],["지곶동","4137011400"],["청학동","4137010500"],["청호동","4137012300"],["탑동","4137011900"]],"용인시 기흥구":[["고매동","4146310800"],["공세동","4146310700"],["구갈동","4146310200"],["농서동","4146310900"],["동백동","4146311500"],["마북동","4146311300"],["보라동","4146310500"],["보정동","4146311800"],["상갈동","4146310300"],["상하동","4146311700"],["서천동","4146311000"],["신갈동","4146310100"],["언남동","4146311200"],["영덕동","4146311100"],["중동","4146311600"],["지곡동","4146310600"],["청덕동","4146311400"],["하갈동","4146310400"]],"용인시 수지구":[["고기동","4146510400"],["동천동","4146510300"],["상현동","4146510700"],["성복동","4146510600"],["신봉동","4146510500"],["죽전동","4146510200"],["풍덕천동","4146510100"]],"용인시 처인구":[["고림동","4146110600"],["김량장동","4146110100"],["남동","4146110400"],["남사읍","4146125900"],["마평동","4146110700"],["모현읍","4146125300"],["백암면","4146135000"],["삼가동","4146110300"],["양지읍","4146126200"],["역북동","4146110200"],["운학동","4146110800"],["원삼면","4146134000"],["유방동","4146110500"],["이동읍","4146125600"],["포곡읍","4146125000"],["해곡동","4146111000"],["호동","4146110900"]],"의왕시":[["고천동","4143010100"],["내손동","4143010700"],["삼동","4143010300"],["오전동","4143010500"],["왕곡동","4143010400"],["월암동","4143011000"],["이동","4143010200"],["청계동","4143010800"],["초평동","4143011100"],["포일동","4143010900"],["학의동","4143010600"]],"의정부시":[["가능동","4115011000"],["고산동","4115011200"],["금오동","4115010900"],["낙양동","4115010700"],["녹양동","4115011100"],["민락동","4115010600"],["산곡동","4115011300"],["신곡동","4115010400"],["용현동","4115010500"],["의정부동","4115010100"],["자일동","4115010800"],["장암동","4115010300"],["호원동","4115010200"]],"이천시":[["갈산동","4150010800"],["고담동","4150011400"],["관고동","4150010200"],["단월동","4150011200"],["대월면","4150035000"],["대포동","4150011300"],["마장면","4150034000"],["모가면","4150036000"],["백사면","4150032000"],["부발읍","4150025300"],["사음동","4150011100"],["설성면","4150037000"],["송정동","4150011000"],["신둔면","4150031000"],["안흥동","4150010700"],["율면","4150038000"],["율현동","4150010500"],["장록동","4150011500"],["장호원읍","4150025000"],["중리동","4150010300"],["증일동","4150010400"],["증포동","4150010900"],["진리동","4150010600"],["창전동","4150010100"],["호법면","4150033000"]],"파주시":[["검산동","4148010500"],["광탄면","4148035000"],["교하동","4148010700"],["군내면","4148038000"],["금릉동","4148012300"],["금촌동","4148010100"],["다율동","4148010900"],["당하동","4148011400"],["동패동","4148011300"],["맥금동","4148010600"],["목동동","4148011700"],["문발동","4148011500"],["문산읍","4148025000"],["법원읍","4148025600"],["산남동","4148011200"],["상지석동","4148011100"],["서패동","4148011900"],["송촌동","4148011600"],["신촌동","4148012000"],["아동동","4148010200"],["야당동","4148010800"],["야동동","4148010400"],["연다산동","4148012100"],["오도동","4148011000"],["와동동","4148012200"],["월롱면","4148031000"],["장단면","4148039000"],["적성면","4148037000"],["조리읍","4148026200"],["진동면","4148040000"],["진서면","4148041000"],["탄현면","4148032000"],["파주읍","4148025300"],["파평면","4148036000"],["하지석동","4148011800"]],"평택시":[["가재동","4122010700"],["고덕동","4122012800"],["고덕면","4122033000"],["군문동","4122011500"],["도일동","4122010600"],["독곡동","4122011100"],["동삭동","4122011900"],["모곡동","4122010300"],["비전동","4122011800"],["서정동","4122010100"],["서탄면","4122032000"],["세교동","4122012000"],["소사동","4122012300"],["신대동","4122012200"],["신장동","4122011200"],["안중읍","4122025300"],["오성면","4122034000"],["용이동","4122012400"],["월곡동","4122012500"],["유천동","4122011600"],["이충동","4122010900"],["장당동","4122010200"],["장안동","4122010800"],["죽백동","4122012700"],["지산동","4122011000"],["지제동","4122012100"],["진위면","4122031000"],["청룡동","4122012600"],["청북읍","4122025900"],["칠괴동","4122010400"],["칠원동","4122010500"],["통복동","4122011400"],["팽성읍","4122025000"],["평택동","4122011300"],["포승읍","4122025600"],["합정동","4122011700"],["현덕면","4122037000"]],"포천시":[["가산면","4165033000"],["관인면","4165040000"],["군내면","4165031000"],["내촌면","4165032000"],["동교동","4165010600"],["선단동","4165010400"],["설운동","4165010500"],["소흘읍","4165025000"],["신북면","4165034000"],["신읍동","4165010100"],["어룡동","4165010200"],["영북면","4165039000"],["영중면","4165036000"],["이동면","4165038000"],["일동면","4165037000"],["자작동","4165010300"],["창수면","4165035000"],["화현면","4165041000"]],"하남시":[["감북동","4145011300"],["감이동","4145011500"],["감일동","4145011400"],["광암동","4145012400"],["교산동","4145011700"],["당정동","4145010700"],["덕풍동","4145010800"],["망월동","4145010900"],["미사동","4145011100"],["배알미동","4145010400"],["상사창동","4145012000"],["상산곡동","4145010500"],["선동","4145011200"],["신장동","4145010600"],["창우동","4145010300"],["천현동","4145010100"],["초이동","4145012300"],["초일동","4145012200"],["춘궁동","4145011800"],["풍산동","4145011000"],["하사창동","4145011900"],["하산곡동","4145010200"],["학암동","4145011600"],["항동","4145012100"]],"화성시 동탄구":[["금곡동","4159711400"],["능동","4159710100"],["목동","4159710900"],["반송동","4159710200"],["방교동","4159711300"],["산척동","4159711000"],["석우동","4159710300"],["송동","4159711200"],["신동","4159710800"],["여울동","4159711500"],["영천동","4159710600"],["장지동","4159711100"],["중동","4159710700"],["청계동","4159710500"]],"화성시 만세구":[["남양읍","4159125600"],["마도면","4159131000"],["새솔동","4159110100"],["서신면","4159133000"],["송산면","4159132000"],["양감면","4159136000"],["우정읍","4159125000"],["장안면","4159135000"],["팔탄면","4159134000"],["향남읍","4159125300"]],"화성시 병점구":[["기산동","4159510400"],["능동","4159510300"],["반월동","4159510500"],["반정동","4159510600"],["병점동","4159510200"],["송산동","4159510800"],["안녕동","4159510900"],["진안동","4159510100"],["황계동","4159510700"]],"화성시 효행구":[["기안동","4159310200"],["매송면","4159331000"],["배양동","4159310100"],["봉담읍","4159325000"],["비봉면","4159332000"],["정남면","4159333000"]]},"강원":{"강릉시":[["강동면","5115034000"],["강문동","5115011300"],["견소동","5115011500"],["교동","5115011000"],["구정면","5115033000"],["금학동","5115010600"],["난곡동","5115013600"],["남문동","5115010200"],["남항진동","5115013000"],["내곡동","5115011600"],["노암동","5115012100"],["담산동","5115012000"],["대전동","5115013400"],["두산동","5115012700"],["명주동","5115010300"],["박월동","5115011900"],["병산동","5115012900"],["사천면","5115036000"],["성남동","5115010800"],["성내동","5115010400"],["성산면","5115031000"],["송정동","5115011400"],["신석동","5115012400"],["안현동","5115013800"],["연곡면","5115037000"],["옥계면","5115035000"],["옥천동","5115010900"],["왕산면","5115032000"],["용강동","5115010700"],["운산동","5115013900"],["운정동","5115013500"],["월호평동","5115012300"],["유산동","5115012200"],["유천동","5115013100"],["임당동","5115010500"],["입암동","5115012500"],["장현동","5115011800"],["저동","5115013700"],["주문진읍","5115025000"],["죽헌동","5115013300"],["지변동","5115013200"],["청량동","5115012600"],["초당동","5115011200"],["포남동","5115011100"],["학동","5115012800"],["홍제동","5115010100"],["회산동","5115011700"]],"고성군":[["간성읍","5182025000"],["거진읍","5182025300"],["수동면","5182034000"],["죽왕면","5182032000"],["토성면","5182033000"],["현내면","5182031000"]],"동해시":[["괴란동","5117013200"],["구미동","5117011300"],["구호동","5117011500"],["귀운동","5117011900"],["나안동","5117010800"],["내동","5117012200"],["단봉동","5117011600"],["달방동","5117013600"],["대구동","5117012000"],["대진동","5117012800"],["동회동","5117010700"],["만우동","5117013300"],["망상동","5117012900"],["묵호진동","5117012300"],["발한동","5117011100"],["부곡동","5117011000"],["북평동","5117011200"],["비천동","5117013500"],["삼화동","5117012400"],["송정동","5117010300"],["쇄운동","5117010900"],["신흥동","5117013400"],["심곡동","5117013000"],["어달동","5117012700"],["용정동","5117010400"],["이기동","5117012500"],["이도동","5117011800"],["이로동","5117012600"],["지가동","5117011700"],["지흥동","5117010500"],["천곡동","5117010100"],["초구동","5117013100"],["추암동","5117011400"],["평릉동","5117010200"],["호현동","5117012100"],["효가동","5117010600"]],"삼척시":[["가곡면","5123035000"],["갈천동","5123010700"],["건지동","5123011700"],["교동","5123010600"],["근덕면","5123031000"],["근산동","5123012700"],["남양동","5123012000"],["노곡면","5123033000"],["당저동","5123010500"],["도경동","5123011400"],["도계읍","5123025000"],["등봉동","5123011300"],["마달동","5123011000"],["마평동","5123011500"],["미로면","5123034000"],["사직동","5123012100"],["성남동","5123011900"],["성내동","5123010100"],["성북동","5123010200"],["신기면","5123036000"],["오분동","5123012200"],["오사동","5123011600"],["우지동","5123010900"],["원당동","5123011800"],["원덕읍","5123025300"],["읍상동","5123010300"],["읍중동","5123010400"],["자원동","5123011100"],["적노동","5123012300"],["정상동","5123012500"],["정하동","5123012600"],["조비동","5123012400"],["증산동","5123010800"],["평전동","5123011200"],["하장면","5123032000"]],"속초시":[["교동","5121010600"],["금호동","5121010400"],["노학동","5121010700"],["대포동","5121011000"],["도문동","5121011100"],["동명동","5121010200"],["설악동","5121011200"],["영랑동","5121010100"],["장사동","5121011300"],["조양동","5121010800"],["중앙동","5121010300"],["청학동","5121010500"],["청호동","5121010900"]],"양구군":[["국토정중앙면","5180031500"],["동면","5180032000"],["방산면","5180033000"],["양구읍","5180025000"],["해안면","5180034000"]],"양양군":[["강현면","5183035000"],["서면","5183031000"],["손양면","5183032000"],["양양읍","5183025000"],["현남면","5183034000"],["현북면","5183033000"]],"영월군":[["김삿갓면","5175032500"],["남면","5175034000"],["무릉도원면","5175038000"],["북면","5175033000"],["산솔면","5175031200"],["상동읍","5175025300"],["영월읍","5175025000"],["주천면","5175036000"],["한반도면","5175035500"]],"원주시":[["가현동","5113011800"],["개운동","5113010500"],["관설동","5113011600"],["귀래면","5113036000"],["단계동","5113011000"],["단구동","5113010700"],["명륜동","5113010600"],["무실동","5113011500"],["문막읍","5113025000"],["반곡동","5113011700"],["봉산동","5113011300"],["부론면","5113035000"],["소초면","5113031000"],["신림면","5113039000"],["우산동","5113011100"],["원동","5113010300"],["인동","5113010400"],["일산동","5113010800"],["중앙동","5113010100"],["지정면","5113033000"],["태장동","5113011200"],["판부면","5113038000"],["평원동","5113010200"],["학성동","5113010900"],["행구동","5113011400"],["호저면","5113032000"],["흥업면","5113037000"]],"인제군":[["기린면","5181033000"],["남면","5181031000"],["북면","5181032000"],["상남면","5181035000"],["서화면","5181034000"],["인제읍","5181025000"]],"정선군":[["고한읍","5177025300"],["남면","5177032000"],["북평면","5177034000"],["사북읍","5177025600"],["신동읍","5177025900"],["여량면","5177037000"],["임계면","5177035000"],["정선읍","5177025000"],["화암면","5177036000"]],"철원군":[["갈말읍","5178025600"],["근남면","5178032000"],["근동면","5178034000"],["근북면","5178033000"],["김화읍","5178025300"],["동송읍","5178025900"],["서면","5178031000"],["원남면","5178036000"],["원동면","5178035000"],["임남면","5178037000"],["철원읍","5178025000"]],"춘천시":[["교동","5111012200"],["근화동","5111011700"],["낙원동","5111010300"],["남면","5111034000"],["남산면","5111040000"],["동내면","5111039000"],["동면","5111031000"],["동산면","5111032000"],["봉의동","5111010100"],["북산면","5111038000"],["사농동","5111011900"],["사북면","5111036000"],["삼천동","5111012500"],["서면","5111035000"],["석사동","5111012400"],["소양로1가","5111011300"],["소양로2가","5111011400"],["소양로3가","5111011500"],["소양로4가","5111011600"],["송암동","5111012700"],["신동","5111012800"],["신동면","5111033000"],["신북읍","5111025000"],["약사동","5111011100"],["옥천동","5111010700"],["온의동","5111012100"],["요선동","5111010200"],["우두동","5111011800"],["운교동","5111011000"],["조양동","5111010800"],["죽림동","5111010900"],["중도동","5111012900"],["중앙로1가","5111010400"],["중앙로2가","5111010500"],["중앙로3가","5111010600"],["칠전동","5111012600"],["퇴계동","5111012300"],["효자동","5111011200"],["후평동","5111012000"]],"태백시":[["금천동","5119010300"],["동점동","5119010600"],["문곡동","5119010500"],["백산동","5119011300"],["상사미동","5119011500"],["소도동","5119010700"],["원동","5119011400"],["장성동","5119010200"],["적각동","5119011000"],["조탄동","5119011700"],["창죽동","5119011100"],["철암동","5119010400"],["통동","5119011200"],["하사미동","5119011600"],["혈동","5119010800"],["화전동","5119010900"],["황지동","5119010100"]],"평창군":[["대관령면","5176038000"],["대화면","5176033000"],["미탄면","5176031000"],["방림면","5176032000"],["봉평면","5176034000"],["용평면","5176035000"],["진부면","5176036000"],["평창읍","5176025000"]],"홍천군":[["남면","5172036000"],["내면","5172039000"],["내촌면","5172033000"],["두촌면","5172032000"],["북방면","5172038000"],["서면","5172037000"],["서석면","5172034000"],["영귀미면","5172035200"],["홍천읍","5172025000"],["화촌면","5172031000"]],"화천군":[["간동면","5179031000"],["사내면","5179034000"],["상서면","5179033000"],["하남면","5179032000"],["화천읍","5179025000"]],"횡성군":[["갑천면","5173034000"],["강림면","5173038000"],["공근면","5173036000"],["둔내면","5173033000"],["서원면","5173037000"],["안흥면","5173032000"],["우천면","5173031000"],["청일면","5173035000"],["횡성읍","5173025000"]]},"충북":{"괴산군":[["감물면","4376031000"],["괴산읍","4376025000"],["문광면","4376035000"],["불정면","4376041000"],["사리면","4376039000"],["소수면","4376040000"],["연풍면","4376033000"],["장연면","4376032000"],["청안면","4376037000"],["청천면","4376036000"],["칠성면","4376034000"]],"단양군":[["가곡면","4380032000"],["단성면","4380036000"],["단양읍","4380025000"],["대강면","4380031000"],["매포읍","4380025300"],["어상천면","4380034000"],["영춘면","4380033000"],["적성면","4380035000"]],"보은군":[["내북면","4372039000"],["마로면","4372033000"],["보은읍","4372025000"],["산외면","4372040000"],["삼승면","4372035000"],["속리산면","4372031500"],["수한면","4372036000"],["장안면","4372032500"],["탄부면","4372034000"],["회남면","4372037000"],["회인면","4372038500"]],"영동군":[["매곡면","4374034000"],["상촌면","4374035000"],["심천면","4374040000"],["양강면","4374036000"],["양산면","4374039000"],["영동읍","4374025000"],["용산면","4374031000"],["용화면","4374037000"],["추풍령면","4374033500"],["학산면","4374038000"],["황간면","4374032000"]],"옥천군":[["군북면","4373038000"],["군서면","4373037000"],["동이면","4373031000"],["안남면","4373032000"],["안내면","4373033000"],["옥천읍","4373025000"],["이원면","4373036000"],["청산면","4373035000"],["청성면","4373034000"]],"음성군":[["감곡면","4377037000"],["금왕읍","4377025300"],["대소읍","4377025600"],["맹동면","4377033000"],["삼성면","4377035000"],["생극면","4377036000"],["소이면","4377031000"],["원남면","4377032000"],["음성읍","4377025000"]],"제천시":[["강제동","4315012100"],["고명동","4315011900"],["고암동","4315011500"],["교동","4315010500"],["금성면","4315031000"],["남천동","4315010400"],["대랑동","4315012800"],["덕산면","4315034000"],["동현동","4315010300"],["두학동","4315011800"],["명동","4315010800"],["명지동","4315012200"],["모산동","4315011400"],["백운면","4315036000"],["봉양읍","4315025000"],["산곡동","4315012300"],["서부동","4315010200"],["송학면","4315038000"],["수산면","4315033000"],["신동","4315012600"],["신백동","4315012000"],["신월동","4315011200"],["영천동","4315011000"],["왕암동","4315012400"],["의림동","4315010100"],["자작동","4315012700"],["장락동","4315011600"],["중앙로1가","4315010600"],["중앙로2가","4315010700"],["천남동","4315012500"],["청전동","4315011300"],["청풍면","4315032000"],["하소동","4315011100"],["한수면","4315035000"],["화산동","4315010900"],["흑석동","4315011700"]],"증평군":[["도안면","4374531000"],["증평읍","4374525000"]],"진천군":[["광혜원면","4375037000"],["덕산읍","4375025300"],["문백면","4375033000"],["백곡면","4375034000"],["이월면","4375035000"],["진천읍","4375025000"],["초평면","4375032000"]],"청주시 상당구":[["금천동","4311112000"],["남문로1가","4311110500"],["남문로2가","4311110600"],["남주동","4311111000"],["대성동","4311111800"],["명암동","4311112200"],["문화동","4311110700"],["방서동","4311112600"],["북문로1가","4311110200"],["북문로2가","4311110300"],["북문로3가","4311110400"],["산성동","4311112300"],["서문동","4311110900"],["서운동","4311110800"],["석교동","4311111100"],["수동","4311111200"],["영동","4311110100"],["영운동","4311111900"],["용담동","4311112100"],["용암동","4311112400"],["용정동","4311112500"],["운동동","4311112900"],["월오동","4311113000"],["지북동","4311112800"],["탑동","4311111700"],["평촌동","4311112700"]],"청주시 흥덕구":[["가경동","4311311300"],["강서동","4311311700"],["남촌동","4311312900"],["내곡동","4311313000"],["동막동","4311312200"],["문암동","4311313300"],["복대동","4311311400"],["봉명동","4311311500"],["비하동","4311313800"],["상신동","4311313100"],["서촌동","4311312500"],["석곡동","4311311800"],["석소동","4311313900"],["송절동","4311313400"],["송정동","4311311600"],["수의동","4311312300"],["신대동","4311312800"],["신봉동","4311310500"],["신성동","4311312600"],["신전동","4311312000"],["신촌동","4311314100"],["외북동","4311313600"],["운천동","4311310400"],["원평동","4311313200"],["정봉동","4311314000"],["지동동","4311312400"],["평동","4311312700"],["향정동","4311313700"],["현암동","4311312100"],["화계동","4311313500"],["휴암동","4311311900"]],"충주시":[["가주동","4313011100"],["교현동","4313010500"],["금가면","4313039000"],["금릉동","4313012800"],["노은면","4313036000"],["단월동","4313010900"],["달천동","4313011400"],["대소원면","4313033500"],["동량면","4313040000"],["목벌동","4313012300"],["목행동","4313011900"],["문화동","4313012700"],["봉방동","4313011500"],["산척면","4313041000"],["살미면","4313031000"],["성남동","4313010200"],["성내동","4313010100"],["성서동","4313010300"],["소태면","4313043000"],["수안보면","4313032500"],["신니면","4313035000"],["안림동","4313012200"],["앙성면","4313037000"],["엄정면","4313042000"],["연수동","4313011800"],["용관동","4313011200"],["용두동","4313011300"],["용산동","4313010600"],["용탄동","4313012000"],["종민동","4313012100"],["주덕읍","4313025000"],["중앙탑면","4313038500"],["지현동","4313012500"],["직동","4313010800"],["충의동","4313012400"],["충인동","4313010400"],["칠금동","4313011600"],["풍동","4313011000"],["호암동","4313010700"]]},"충남":{"계룡시":[["금암동","4425010100"],["두마면","4425031000"],["신도안면","4425033000"],["엄사면","4425031500"]],"공주시":[["검상동","4415012400"],["계룡면","4415033000"],["교동","4415010600"],["금성동","4415010800"],["금학동","4415011000"],["금흥동","4415012100"],["동현동","4415012700"],["무릉동","4415011800"],["반죽동","4415010100"],["반포면","4415034000"],["봉정동","4415011100"],["봉황동","4415010200"],["사곡면","4415039000"],["산성동","4415010500"],["상왕동","4415011700"],["석장리동","4415012500"],["소학동","4415011600"],["송선동","4415012600"],["신관동","4415012000"],["신기동","4415011500"],["신풍면","4415040000"],["쌍신동","4415012200"],["오곡동","4415011400"],["옥룡동","4415010900"],["우성면","4415038000"],["웅진동","4415010700"],["월미동","4415012300"],["월송동","4415011900"],["유구읍","4415025000"],["의당면","4415036000"],["이인면","4415031000"],["정안면","4415037000"],["주미동","4415011200"],["중동","4415010400"],["중학동","4415010300"],["탄천면","4415032000"],["태봉동","4415011300"]],"금산군":[["군북면","4471034000"],["금산읍","4471025000"],["금성면","4471031000"],["남이면","4471036000"],["남일면","4471035000"],["복수면","4471038000"],["부리면","4471033000"],["제원면","4471032000"],["진산면","4471037000"],["추부면","4471039000"]],"논산시":[["가야곡면","4423040000"],["강경읍","4423025000"],["강산동","4423011000"],["관촉동","4423011100"],["광석면","4423032000"],["내동","4423010900"],["노성면","4423033000"],["대교동","4423010300"],["덕지동","4423010800"],["등화동","4423010600"],["반월동","4423010200"],["벌곡면","4423038000"],["부적면","4423035000"],["부창동","4423010400"],["상월면","4423034000"],["성동면","4423031000"],["양촌면","4423039000"],["연무읍","4423025300"],["연산면","4423036000"],["은진면","4423041000"],["지산동","4423010700"],["채운면","4423042000"],["취암동","4423010500"],["화지동","4423010100"]],"당진시":[["고대면","4427031000"],["구룡동","4427011100"],["대덕동","4427010700"],["대호지면","4427033000"],["면천면","4427035000"],["사기소동","4427011000"],["석문면","4427032000"],["송산면","4427039000"],["송악읍","4427025300"],["수청동","4427010600"],["순성면","4427036000"],["시곡동","4427010500"],["신평면","4427038000"],["용연동","4427010900"],["우강면","4427037000"],["우두동","4427010300"],["원당동","4427010400"],["읍내동","4427010100"],["정미면","4427034000"],["채운동","4427010200"],["합덕읍","4427025000"],["행정동","4427010800"]],"보령시":[["궁촌동","4418010600"],["남곡동","4418010800"],["남포면","4418036000"],["내항동","4418010700"],["대천동","4418010100"],["동대동","4418010400"],["명천동","4418010500"],["미산면","4418039000"],["성주면","4418040000"],["신흑동","4418011000"],["오천면","4418032000"],["요암동","4418010900"],["웅천읍","4418025000"],["주교면","4418041000"],["주산면","4418038000"],["주포면","4418031000"],["죽정동","4418010200"],["천북면","4418033000"],["청라면","4418035000"],["청소면","4418034000"],["화산동","4418010300"]],"부여군":[["구룡면","4476035000"],["규암면","4476031000"],["남면","4476038000"],["내산면","4476034000"],["부여읍","4476025000"],["석성면","4476044000"],["세도면","4476043000"],["양화면","4476040000"],["옥산면","4476037000"],["외산면","4476033000"],["은산면","4476032000"],["임천면","4476041000"],["장암면","4476042000"],["초촌면","4476045000"],["충화면","4476039000"],["홍산면","4476036000"]],"서산시":[["갈산동","4421010300"],["고북면","4421040000"],["대산읍","4421025000"],["덕지천동","4421011400"],["동문동","4421010200"],["부석면","4421032000"],["석남동","4421010800"],["석림동","4421010700"],["성연면","4421036000"],["수석동","4421010600"],["양대동","4421011100"],["예천동","4421010900"],["오남동","4421011200"],["온석동","4421010400"],["운산면","4421038000"],["음암면","4421037000"],["읍내동","4421010100"],["인지면","4421031000"],["잠홍동","4421010500"],["장동","4421011300"],["죽성동","4421011000"],["지곡면","4421034000"],["팔봉면","4421033000"],["해미면","4421039000"]],"서천군":[["기산면","4477033000"],["마산면","4477035000"],["마서면","4477031000"],["문산면","4477037000"],["비인면","4477040000"],["서면","4477041000"],["서천읍","4477025300"],["시초면","4477036000"],["장항읍","4477025000"],["종천면","4477039000"],["판교면","4477038000"],["한산면","4477034000"],["화양면","4477032000"]],"아산시":[["권곡동","4420011400"],["기산동","4420010400"],["남동","4420011900"],["도고면","4420040000"],["둔포면","4420036000"],["득산동","4420011600"],["모종동","4420011300"],["방축동","4420010300"],["배미동","4420011500"],["배방읍","4420025300"],["법곡동","4420010700"],["선장면","4420039000"],["송악면","4420031000"],["신동","4420011800"],["신인동","4420010600"],["신창면","4420041000"],["실옥동","4420010200"],["염치읍","4420025000"],["영인면","4420037000"],["온천동","4420010100"],["용화동","4420011200"],["음봉면","4420035000"],["읍내동","4420011000"],["인주면","4420038000"],["장존동","4420010800"],["점양동","4420011700"],["좌부동","4420010900"],["초사동","4420010500"],["탕정면","4420033000"],["풍기동","4420011100"]],"예산군":[["고덕면","4481038000"],["광시면","4481033000"],["대술면","4481031000"],["대흥면","4481034000"],["덕산면","4481036000"],["봉산면","4481037000"],["삽교읍","4481025300"],["신암면","4481039000"],["신양면","4481032000"],["예산읍","4481025000"],["오가면","4481040000"],["응봉면","4481035000"]],"천안시 동남구":[["광덕면","4413132000"],["구룡동","4413112000"],["구성동","4413110800"],["다가동","4413111400"],["대흥동","4413110100"],["동면","4413137000"],["목천읍","4413125000"],["문화동","4413110300"],["병천면","4413136000"],["봉명동","4413111300"],["북면","4413133000"],["사직동","4413110400"],["삼룡동","4413111000"],["성남면","4413134000"],["성황동","4413110200"],["수신면","4413135000"],["신방동","4413111600"],["신부동","4413111800"],["쌍용동","4413111700"],["안서동","4413111900"],["영성동","4413110500"],["오룡동","4413110600"],["용곡동","4413111500"],["원성동","4413110700"],["유량동","4413111200"],["청당동","4413111100"],["청수동","4413110900"],["풍세면","4413131000"]],"천안시 서북구":[["두정동","4413310400"],["백석동","4413310300"],["부대동","4413311100"],["불당동","4413310800"],["성거읍","4413325300"],["성성동","4413310500"],["성정동","4413310200"],["성환읍","4413325000"],["신당동","4413311000"],["쌍용동","4413310700"],["업성동","4413310900"],["와촌동","4413310100"],["입장면","4413331000"],["직산읍","4413325600"],["차암동","4413310600"]],"청양군":[["남양면","4479037000"],["대치면","4479032000"],["목면","4479034000"],["비봉면","4479039000"],["운곡면","4479031000"],["장평면","4479036000"],["정산면","4479033000"],["청남면","4479035000"],["청양읍","4479025000"],["화성면","4479038000"]],"태안군":[["고남면","4482531000"],["근흥면","4482533000"],["남면","4482532000"],["소원면","4482534000"],["안면읍","4482525300"],["원북면","4482535000"],["이원면","4482536000"],["태안읍","4482525000"]],"홍성군":[["갈산면","4480038000"],["결성면","4480036000"],["광천읍","4480025300"],["구항면","4480039000"],["금마면","4480032000"],["서부면","4480037000"],["은하면","4480035000"],["장곡면","4480034000"],["홍동면","4480033000"],["홍북읍","4480025600"],["홍성읍","4480025000"]]},"대전":{"대덕구":[["갈전동","3023012100"],["대화동","3023010200"],["덕암동","3023011500"],["목상동","3023011200"],["문평동","3023011300"],["미호동","3023012500"],["법동","3023010800"],["부수동","3023012200"],["비래동","3023011000"],["삼정동","3023012400"],["상서동","3023011600"],["석봉동","3023011100"],["송촌동","3023010700"],["신대동","3023010500"],["신일동","3023011400"],["신탄진동","3023012600"],["연축동","3023010400"],["오정동","3023010100"],["와동","3023010600"],["용호동","3023011900"],["읍내동","3023010300"],["이현동","3023012000"],["장동","3023011800"],["중리동","3023010900"],["평촌동","3023011700"],["황호동","3023012300"]],"동구":[["가양동","3011011400"],["가오동","3011010500"],["구도동","3011014200"],["낭월동","3011013600"],["내탑동","3011013300"],["대동","3011011000"],["대별동","3011013700"],["대성동","3011013900"],["마산동","3011012500"],["비룡동","3011012200"],["사성동","3011013200"],["삼괴동","3011014300"],["삼성동","3011011800"],["삼정동","3011010800"],["상소동","3011014400"],["성남동","3011011600"],["세천동","3011012800"],["소제동","3011011300"],["소호동","3011014100"],["신상동","3011012900"],["신안동","3011011200"],["신촌동","3011013100"],["신하동","3011013000"],["신흥동","3011010600"],["오동","3011013400"],["용계동","3011012400"],["용운동","3011010900"],["용전동","3011011500"],["원동","3011010100"],["이사동","3011013800"],["인동","3011010200"],["자양동","3011011100"],["장척동","3011014000"],["정동","3011011900"],["주산동","3011012300"],["주촌동","3011013500"],["중동","3011012000"],["직동","3011012700"],["천동","3011010400"],["추동","3011012100"],["판암동","3011010700"],["하소동","3011014500"],["홍도동","3011011700"],["효동","3011010300"],["효평동","3011012600"]],"서구":[["가수원동","3017011400"],["가장동","3017010900"],["갈마동","3017011100"],["관저동","3017011600"],["괴곡동","3017012700"],["괴정동","3017010800"],["내동","3017011000"],["도마동","3017010300"],["도안동","3017011500"],["둔산동","3017011200"],["만년동","3017012800"],["매노동","3017011800"],["변동","3017010200"],["복수동","3017010100"],["봉곡동","3017012600"],["산직동","3017011900"],["오동","3017012200"],["용문동","3017010500"],["용촌동","3017012500"],["우명동","3017012300"],["원정동","3017012400"],["월평동","3017011300"],["장안동","3017012000"],["정림동","3017010400"],["탄방동","3017010600"],["평촌동","3017012100"],["흑석동","3017011700"]],"유성구":[["가정동","3020012600"],["갑동","3020011800"],["계산동","3020010600"],["관평동","3020014600"],["교촌동","3020010200"],["구룡동","3020015300"],["구성동","3020012400"],["구암동","3020011200"],["궁동","3020012200"],["금고동","3020014800"],["금탄동","3020015000"],["노은동","3020011900"],["대동","3020014900"],["대정동","3020010300"],["덕명동","3020011300"],["덕진동","3020013100"],["도룡동","3020012700"],["둔곡동","3020015200"],["문지동","3020014000"],["반석동","3020013900"],["방동","3020011000"],["방현동","3020012900"],["복용동","3020011600"],["봉명동","3020011100"],["봉산동","3020014500"],["상대동","3020011500"],["성북동","3020010700"],["세동","3020010800"],["송강동","3020014700"],["송정동","3020010900"],["수남동","3020013600"],["신동","3020015100"],["신봉동","3020013500"],["신성동","3020012500"],["안산동","3020013700"],["어은동","3020012300"],["외삼동","3020013800"],["용계동","3020010400"],["용산동","3020014400"],["원내동","3020010100"],["원신흥동","3020011400"],["원촌동","3020014200"],["자운동","3020013400"],["장대동","3020011700"],["장동","3020012800"],["전민동","3020014100"],["죽동","3020012100"],["지족동","3020012000"],["추목동","3020013300"],["탑립동","3020014300"],["하기동","3020013200"],["학하동","3020010500"],["화암동","3020013000"]],"중구":[["구완동","3014012100"],["금동","3014012600"],["대사동","3014011000"],["대흥동","3014010500"],["목달동","3014012300"],["목동","3014010300"],["무수동","3014012000"],["문창동","3014010600"],["문화동","3014011600"],["부사동","3014011100"],["사정동","3014011800"],["산성동","3014011700"],["석교동","3014010700"],["선화동","3014010200"],["안영동","3014011900"],["어남동","3014012500"],["오류동","3014011300"],["옥계동","3014010900"],["용두동","3014011200"],["유천동","3014011500"],["은행동","3014010100"],["정생동","3014012400"],["중촌동","3014010400"],["침산동","3014012200"],["태평동","3014011400"],["호동","3014010800"]]}}</script>
+
+<nav class="tabs" aria-label="화면">
+  <div class="in">
+    <button type="button" data-tab="drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17"/><circle cx="8" cy="17.5" r="1.6"/><circle cx="16" cy="17.5" r="1.6"/><path d="M12 3v4"/></svg>운행</button>
+    <button type="button" data-tab="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>기록</button>
+    <button type="button" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>통계</button>
+    <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4z"/><path d="M9 4v13M15 7v13"/></svg>지도</button>
+    <button type="button" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>가이드</button>
+  </div>
+</nav>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+const PLATFORMS=['로지','콜마너','아이콘','티맵','카카오'];
+const WEATHERS=['맑음','흐림','비','눈','한파'];
+const FARES=[15000,20000,25000,30000,40000,50000];
+const MINS=[15,20,30,40,60];
+const DOW=['일','월','화','수','목','금','토'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const nowLocal=()=>toLocal(new Date());
+const P=s=>s?new Date(s):null;
+const won=n=>Math.round(n||0).toLocaleString('ko-KR');
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const durTxt=min=>{min=Math.max(0,Math.round(min));const h=Math.floor(min/60),m=min%60;return h?`${h}시간 ${m}분`:`${m}분`};
+const dateTxt=s=>{const d=P(s);return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`};
+const hm=s=>s?s.slice(11,16):'';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- state ---------- */
+let shifts={};            // id -> shift
+let curId=null;           // shift being viewed in 운행 tab (null = active)
+let editingTrip=null;     // trip id being edited
+let tab='drive';
+let monthCursor=nowLocal().slice(0,7);
+let period=ls.get('daeri.period')||'month';
+let store=null, readOnly=false, loaded=false;
+
+/* ---------- calc ---------- */
+const fee=t=>Math.round(num(t.fare)*num(t.rate??20)/100);
+const tripNet=t=>num(t.fare)-fee(t)+num(t.tip);
+function calcShift(s,nowD){
+  const trips=[...(s.trips||[])].sort((a,b)=>(a.at||'').localeCompare(b.at||''));
+  const fare=trips.reduce((a,t)=>a+num(t.fare),0);
+  const fees=trips.reduce((a,t)=>a+fee(t),0);
+  const tips=trips.reduce((a,t)=>a+num(t.tip),0);
+  const net=fare-fees+tips;
+  const transit=num(s.transit);
+  const profit=net-transit;
+  const st=P(s.start), en=s.end?P(s.end):(nowD||new Date());
+  const workMin=Math.max(0,(en-st)/60000);
+  const driveMin=trips.reduce((a,t)=>a+num(t.min),0);
+  const waits=[];let prevEnd=st;
+  trips.forEach(t=>{const at=P(t.at);if(at&&prevEnd){waits.push(Math.max(0,(at-prevEnd)/60000));}prevEnd=at?new Date(at.getTime()+num(t.min)*60000):prevEnd;});
+  const hourly=workMin>0?profit/(workMin/60):0;
+  return {trips,fare,fees,tips,net,transit,profit,workMin,driveMin,hourly,waits,count:trips.length};
+}
+function tripAt(s,hhmm){
+  if(!hhmm) return null;
+  const base=s.start.slice(0,10);
+  let c=base+'T'+hhmm;
+  if(c<s.start.slice(0,16)){const d=P(base+'T'+hhmm);d.setDate(d.getDate()+1);c=toLocal(d);}
+  return c;
+}
+const activeShift=()=>Object.values(shifts).filter(s=>!s.end).sort((a,b)=>b.start.localeCompare(a.start))[0]||null;
+const currentShift=()=>curId?shifts[curId]||null:activeShift();
+
+/* ---------- storage ---------- */
+const queues={};
+function persist(s){
+  if(readOnly){toast('이 일지는 주인만 고칠 수 있어요');return;}
+  s.updatedAt=new Date().toISOString();
+  const body=JSON.parse(JSON.stringify(s));
+  shifts[s.id]=body; renderAll();
+  queues[s.id]=(queues[s.id]||Promise.resolve()).then(()=>store.save(body)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'저장 공간이 가득 찼어요. 오래된 근무를 지워 주세요':'저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요');setSync('warn','저장 실패');});
+}
+function removeShift(id){
+  if(readOnly) return;
+  delete shifts[id]; if(curId===id) curId=null; renderAll();
+  queues[id]=(queues[id]||Promise.resolve()).then(()=>store.remove(id)).catch(()=>toast('삭제하지 못했어요. 다시 시도해 주세요'));
+}
+function setSync(s,t){const el=$('sync');el.dataset.s=s;el.textContent=t;}
+function useLocal(reason){
+  const data=ls.get('daeri.local')||{};
+  shifts=data; loaded=true;
+  expenses=ls.get('daeri.expenses')||{};exStore={save:async e=>{const d=ls.get('daeri.expenses')||{};d[e.id]=e;ls.set('daeri.expenses',d)},remove:async id=>{const d=ls.get('daeri.expenses')||{};delete d[id];ls.set('daeri.expenses',d)}};
+  guides=ls.get('daeri.guides')||{};gstore={save:async g=>{const d=ls.get('daeri.guides')||{};d[g.id]=g;ls.set('daeri.guides',d)},remove:async id=>{const d=ls.get('daeri.guides')||{};delete d[id];ls.set('daeri.guides',d)}};
+  store={save:async b=>{const d=ls.get('daeri.local')||{};d[b.id]=b;ls.set('daeri.local',d)},remove:async id=>{const d=ls.get('daeri.local')||{};delete d[id];ls.set('daeri.local',d)}};
+  setSync('warn','이 기기에만 저장');
+  showNotice(reason||'지금은 서버 저장소에 연결되지 않아 이 브라우저에만 저장돼요.','warn');
+  renderAll();
+}
+function showNotice(text,kind){const n=$('notice');n.className='banner'+(kind?' '+kind:'');n.textContent=text;n.hidden=false;}
+
+async function init(){
+  renderAll();
+  const c=window.claude;
+  if(!c||!c.use){useLocal('미리보기 화면이라 이 브라우저에만 저장돼요.');return;}
+  const timer=setTimeout(()=>{if(!loaded)setSync('warn','연결 지연');},10000);
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([c.use('db'),c.use('user')]);}catch(e){}
+  if(!db){clearTimeout(timer);useLocal('로그인하지 않았거나 저장소를 쓸 수 없는 화면이라 이 브라우저에만 저장돼요.');return;}
+  try{ if(user && !(await user.isOwner())){readOnly=true;showNotice('이 일지는 만든 사람만 보고 쓸 수 있어요.');} }catch(e){}
+  const col=db.collection('shifts');
+  store={save:b=>col.doc(b.id).set(b),remove:id=>col.doc(id).delete()};
+  const gcol=db.collection('guides');gstore={save:g=>gcol.doc(g.id).set(g),remove:id=>gcol.doc(id).delete()};
+  const ecol=db.collection('expenses');exStore={save:e=>ecol.doc(e.id).set(e),remove:id=>ecol.doc(id).delete()};
+  ecol.onSnapshot(snap=>{const next={};snap.docs.forEach(d=>{if(d.exists){const v=JSON.parse(JSON.stringify(d.data()));v.id=d.id;next[d.id]=v;}});expenses=next;if(tab==='stats')renderExp();},()=>{});
+  gcol.onSnapshot(snap=>{const next={};snap.docs.forEach(d=>{if(d.exists){const v=JSON.parse(JSON.stringify(d.data()));v.id=d.id;next[d.id]=v;}});guides=next;renderGuide();renderGNow();},()=>{});
+  col.onSnapshot(snap=>{
+    const next={};snap.docs.forEach(d=>{if(d.exists){const v=JSON.parse(JSON.stringify(d.data()));v.id=d.id;next[d.id]=v;}});
+    shifts=next;
+    if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);setSync('ok','저장됨');}
+    else if(!loaded){setSync('','동기화 중');}
+    renderAll();
+  },err=>{clearTimeout(timer);setSync('warn','연결 끊김');showNotice('저장소 연결이 끊겼어요. 새로 열면 다시 연결돼요.','warn');});
+}
+
+/* ---------- chips ---------- */
+const wx=s=>Array.isArray(s.weather)?s.weather:(s.weather?[s.weather]:[]);
+const platsOf=s=>[...new Set((s.trips||[]).map(t=>t.platform).filter(Boolean))];
+function multiChips(el,options,key){
+  el.innerHTML=options.map(o=>`<button type="button" class="chip" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+  const sync=()=>el.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(form[key].includes(b.dataset.v))));
+  el.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;form[key]=form[key].includes(v)?form[key].filter(x=>x!==v):[...form[key],v];sync();});
+  sync();return sync;
+}
+function chipGroup(el,options,getVal,setVal){
+  el.innerHTML=options.map(o=>`<button type="button" class="chip" data-v="${esc(o)}">${esc(o)}</button>`).join('');
+  const sync=()=>el.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===getVal())));
+  el.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;setVal(getVal()===b.dataset.v&&el.dataset.toggle?'':b.dataset.v);sync();});
+  sync();return sync;
+}
+const lastPlat=ls.get('daeri.tripPlat');
+const defPlat=PLATFORMS.includes(lastPlat)?lastPlat:'카카오';
+const form={sWeather:[],tPlat:defPlat,mWeather:[]};
+let startMode='live', addingPast=false;
+const syncs={};
+syncs.tPlat=chipGroup($('tPlat'),PLATFORMS,()=>form.tPlat,v=>{form.tPlat=v;});
+['sWeather','mWeather'].forEach(k=>syncs[k]=multiChips($(k),WEATHERS,k));
+$('fareChips').innerHTML=FARES.map(f=>`<button type="button" class="chip ghost" data-f="${f}">${won(f)}</button>`).join('');
+$('fareChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;$('tFare').value=b.dataset.f;updateCalc();saveDraft();});
+$('minChips').innerHTML=MINS.map(m=>`<button type="button" class="chip ghost" data-m="${m}">${m}분</button>`).join('');
+$('minChips').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;$('tMin').value=b.dataset.m;saveDraft();});
+
+/* ---------- trip form ---------- */
+const TF=['tFrom','tFromCode','tTo','tToCode','tFare','tTip','tRate','tAt','tMin','tMemo'];
+function saveDraft(){if(editingTrip)return;const d={};TF.forEach(k=>d[k]=$(k).value);d.tPlat=form.tPlat;ls.set('daeri.draft',d);}
+function resetTripForm(){
+  editingTrip=null;
+  TF.forEach(k=>$(k).value='');$('tRate').value=ls.get('daeri.rate')??20;
+  form.tPlat=PLATFORMS.includes(ls.get('daeri.tripPlat'))?ls.get('daeri.tripPlat'):defPlat;
+  $('tAt').value='';
+  $('tripFormTitle').textContent='콜 추가';$('tripSave').textContent='콜 저장';$('tripCancel').hidden=true;
+  syncs.tPlat();updateCalc();syncPlaceBtns();
+}
+function updateCalc(){
+  const t={fare:$('tFare').value,rate:$('tRate').value||20,tip:$('tTip').value};
+  if(!num(t.fare)){$('tCalc').innerHTML='금액을 넣으면 수수료와 내 몫이 계산돼요.';return;}
+  $('tCalc').innerHTML=`<span>수수료 <b>${won(fee(t))}</b>원</span><span>팁 <b>${won(t.tip)}</b>원</span><span>내 몫 <b style="color:var(--accent-text)">${won(tripNet(t))}</b>원</span>`;
+}
+TF.forEach(k=>$(k).addEventListener('input',()=>{if(k==='tFare'||k==='tTip'||k==='tRate')updateCalc();saveDraft();}));
+$('tripCancel').onclick=()=>{resetTripForm();};
+$('tripSave').onclick=()=>{
+  const s=currentShift();if(!s)return;
+  if(!$('tFromCode').value&&!(editingTrip&&$('tFrom').value)){toast('출발지를 동·읍·면까지 선택해 주세요');openPicker('tFrom');return;}
+  if(!$('tToCode').value&&!(editingTrip&&$('tTo').value)){toast('도착지를 동·읍·면까지 선택해 주세요');openPicker('tTo');return;}
+  const fare=num($('tFare').value);
+  if(!fare){toast('금액을 입력해 주세요');$('tFare').focus();return;}
+  const rate=$('tRate').value===''?20:num($('tRate').value);
+  ls.set('daeri.rate',rate);
+  let hh=$('tAt').value;
+  if(!hh){if(s.end&&!editingTrip){toast('지난 근무에는 콜 잡은 시각을 넣어 주세요');$('tAt').focus();return;}hh=null;}
+  const t={id:editingTrip||uid('t'),from:$('tFrom').value.trim(),fromCode:$('tFromCode').value,to:$('tTo').value.trim(),toCode:$('tToCode').value,fare,tip:num($('tTip').value),rate,
+    min:num($('tMin').value),at:hh?tripAt(s,hh):(()=>{const a=toLocal(new Date(Date.now()-num($('tMin').value)*60000));return a<s.start?s.start:a;})(),platform:form.tPlat||'',memo:$('tMemo').value.trim()};
+  if(form.tPlat)ls.set('daeri.tripPlat',form.tPlat);
+  const ns=JSON.parse(JSON.stringify(s));ns.trips=ns.trips||[];
+  const i=ns.trips.findIndex(x=>x.id===t.id);
+  if(i>=0)ns.trips[i]=t;else ns.trips.push(t);
+  const wasEdit=!!editingTrip;
+  persist(ns);ls.set('daeri.draft',null);resetTripForm();
+  toast(wasEdit?'콜을 수정했어요':`콜 저장 · 내 몫 ${won(tripNet(t))}원`);
+};
+function editTrip(id){
+  const s=currentShift();const t=(s.trips||[]).find(x=>x.id===id);if(!t)return;
+  editingTrip=id;
+  $('tFrom').value=t.from||'';$('tFromCode').value=t.fromCode||'';$('tTo').value=t.to||'';$('tToCode').value=t.toCode||'';syncPlaceBtns();$('tFare').value=t.fare||'';$('tTip').value=t.tip||'';
+  $('tRate').value=t.rate??20;$('tAt').value=hm(t.at);$('tMin').value=t.min||'';$('tMemo').value=t.memo||'';
+  form.tPlat=t.platform||'';syncs.tPlat();
+  $('tripFormTitle').textContent='콜 수정';$('tripSave').textContent='수정 저장';$('tripCancel').hidden=false;
+  updateCalc();$('tripCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('tripList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const id=b.dataset.id;
+  if(b.dataset.act==='edit')editTrip(id);
+  if(b.dataset.act==='del'){
+    if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='한 번 더 누르면 삭제';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='삭제';}},3000);return;}
+    const s=currentShift();const ns=JSON.parse(JSON.stringify(s));ns.trips=(ns.trips||[]).filter(x=>x.id!==id);
+    if(editingTrip===id)resetTripForm();
+    persist(ns);toast('콜을 삭제했어요');
+  }
+});
+
+/* ---------- start / end ---------- */
+function setStartMode(m){
+  startMode=m;
+  $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mode===m)));
+  const past=m==='past';
+  $('sEndWrap').hidden=!past;$('sTransitWrap').hidden=!past;
+  $('startHint').textContent=past?'이미 끝난 근무를 날짜·시간과 함께 넣어요. 저장하면 바로 그날 콜을 입력할 수 있어요.':'첫 콜을 잡으려고 마음먹은 시각부터 근무로 잡아요. 시각은 고칠 수 있어요.';
+  $('sStart').dataset.touched='';
+  if(past){const d=new Date();d.setDate(d.getDate()-1);const y=toLocal(d).slice(0,10);$('sStart').value=y+'T19:00';$('sEnd').value=toLocal(new Date(P(y+'T00:00').getTime()+86400000)).slice(0,10)+'T01:00';$('sTransit').value='';}
+  else $('sStart').value=nowLocal();
+  renderDrive();
+}
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setStartMode(b.dataset.mode);});
+$('sStart').addEventListener('input',()=>$('sStart').dataset.touched='1');
+$('addPastBtn').onclick=()=>{addingPast=true;go('drive');setStartMode('past');};
+$('pastCancel').onclick=()=>{addingPast=false;setStartMode('live');go('log');};
+$('startBtn').onclick=()=>{
+  const past=startMode==='past';
+  if(!past&&activeShift()){toast('이미 근무 중이에요');return;}
+  const start=$('sStart').value||(past?'':nowLocal());
+  if(!start){toast('업무 시작 시각을 넣어 주세요');return;}
+  let end=null;
+  if(past){end=$('sEnd').value;if(!end){toast('업무 마감 시각을 넣어 주세요');$('sEnd').focus();return;}
+    if(end<=start){toast('마감 시각이 시작 시각보다 늦어야 해요');return;}
+    if(start>nowLocal()){toast('지난 근무는 지금보다 이전 시각이어야 해요');return;}}
+  const s={id:uid('s'),start,end,weather:[...form.sWeather],temp:$('sTemp').value===''?null:num($('sTemp').value),
+    holiday:$('sHoliday').checked,transit:past?num($('sTransit').value):0,memo:$('sMemo').value.trim(),trips:[],createdAt:new Date().toISOString(),...(past?{backfilled:true}:{})};
+  $('sTemp').value='';$('sHoliday').checked=false;$('sMemo').value='';form.sWeather=[];syncs.sWeather();
+  addingPast=false;
+  if(past){curId=s.id;persist(s);resetTripForm();loadMeta();setStartMode('live');window.scrollTo(0,0);toast('지난 근무를 추가했어요. 이제 그날 콜을 넣어 주세요');}
+  else{curId=null;persist(s);resetTripForm();loadMeta();toast('근무를 시작했어요. 안전운전!');}
+};
+$('endBtn').onclick=()=>{
+  const s=currentShift();if(!s)return;
+  const end=$('eEnd').value||nowLocal();
+  if(end<s.start){toast('마감 시각이 시작 시각보다 빨라요');return;}
+  const ns=JSON.parse(JSON.stringify(s));ns.end=end;ns.transit=num($('eTransit').value);
+  persist(ns);
+  const c=calcShift(ns);
+  curId=ns.id;loadMeta();
+  toast(`수고했어요 · 순수익 ${won(c.profit)}원`);
+};
+$('metaSave').onclick=()=>{
+  const s=currentShift();if(!s)return;
+  const ns=JSON.parse(JSON.stringify(s));
+  ns.start=$('mStart').value||ns.start;
+  if(ns.end)ns.end=$('mEnd').value||ns.end;
+  if(ns.end&&ns.end<ns.start){toast('마감 시각이 시작 시각보다 빨라요');return;}
+  ns.weather=[...form.mWeather];ns.temp=$('mTemp').value===''?null:num($('mTemp').value);
+  ns.transit=num($('mTransit').value);ns.holiday=$('mHoliday').checked;
+  persist(ns);toast('근무 정보를 저장했어요');
+};
+function saveMemo(silent){
+  const s=currentShift();if(!s)return;
+  const v=$('shMemo').value.trim();if(v===(s.memo||'')){if(!silent)toast('바뀐 내용이 없어요');return;}
+  const ns=JSON.parse(JSON.stringify(s));ns.memo=v;persist(ns);$('memoState').textContent='저장됨';if(!silent)toast('메모를 저장했어요');
+}
+$('memoSave').onclick=()=>saveMemo(false);
+$('shMemo').addEventListener('input',()=>$('memoState').textContent='저장 안 됨');
+$('shMemo').addEventListener('blur',()=>saveMemo(true));
+$('shiftDel').onclick=e=>{
+  const b=e.currentTarget;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='콜까지 모두 삭제';setTimeout(()=>{b.dataset.armed='';b.textContent='근무 삭제';},3000);return;}
+  const s=currentShift();if(!s)return;b.dataset.armed='';b.textContent='근무 삭제';
+  removeShift(s.id);toast('근무 기록을 삭제했어요');
+};
+$('backToActive').onclick=()=>{curId=null;resetTripForm();loadMeta();go('log');};
+
+function loadMeta(){
+  const s=currentShift();if(!s)return;
+  $('mStart').value=s.start||'';$('mEnd').value=s.end||'';$('mEndWrap').hidden=!s.end;
+  form.mWeather=[...wx(s)];syncs.mWeather();
+  $('mTemp').value=s.temp??'';$('mTransit').value=s.transit||'';$('mHoliday').checked=!!s.holiday;$('shMemo').value=s.memo||'';$('memoState').textContent=s.memo?'저장됨':'';
+  $('eTransit').value=s.transit||'';$('eEnd').value='';
+}
+function openShift(id){curId=id;editingTrip=null;resetTripForm();loadMeta();$('metaBox').open=false;go('drive');window.scrollTo(0,0);}
+
+/* ---------- render: drive ---------- */
+function tile(k,v,s,cls){return `<div class="tile ${cls||''}"><span class="k">${esc(k)}</span><span class="v">${v}</span>${s?`<span class="s">${s}</span>`:''}</div>`;}
+function renderDrive(){
+  const s=currentShift();
+  const showStart=!s||addingPast;
+  $('startPanel').hidden=!showStart;
+  $('shiftPanel').hidden=showStart;
+  $('editBanner').hidden=showStart||!(curId&&s);
+  $('pastCancel').hidden=!addingPast;
+  // 근무 중이면 '지금 시작'은 막고 지난 근무만
+  const act=activeShift();
+  $('modeSeg').querySelector('[data-mode="live"]').disabled=!!act;
+  if(act&&startMode==='live'&&showStart){startMode='past';setTimeout(()=>setStartMode('past'));}
+  $('startBtn').textContent=!loaded?'기록 불러오는 중…':startMode==='past'?'지난 근무 저장하고 콜 입력':'근무 시작';
+  $('startBtn').disabled=readOnly||!loaded;
+  if(showStart){if(startMode==='live'&&!$('sStart').dataset.touched&&!$('sStart').matches(':focus'))$('sStart').value=nowLocal();return;}
+  if(curId)$('editBannerText').textContent=`${dateTxt(s.start)} 근무를 보고 있어요`;
+  const c=calcShift(s);
+  $('shTitle').textContent=dateTxt(s.start);
+  const st=$('shState');st.className='pill'+(s.end?'':' live');st.textContent=s.end?'완료':'근무 중';
+  $('shTiles').innerHTML=
+    tile('순수익 (수수료·교통비 제외)',won(c.profit)+'원',`매출 ${won(c.fare)} · 수수료 −${won(c.fees)} · 팁 +${won(c.tips)}`,'hero')+
+    tile('시급',won(c.hourly)+'원',`근무 ${durTxt(c.workMin)}`)+
+    tile('콜',c.count+'건',c.count?`평균 ${won(c.fare/c.count)}원`:'아직 없음');
+  const waitAvg=c.waits.length?c.waits.reduce((a,b)=>a+b,0)/c.waits.length:0;
+  $('shSub').textContent=`${hm(s.start)} 시작${s.end?' → '+hm(s.end)+' 집 도착':''} · 운행 ${durTxt(c.driveMin)} · 평균 콜 대기 ${durTxt(waitAvg)}${wx(s).length?' · '+wx(s).join('·'):''}${s.temp!=null&&s.temp!==''?' '+s.temp+'°C':''}${platsOf(s).length?' · '+platsOf(s).join('·'):''}`;
+  $('endPanel').hidden=!!s.end;
+  if(!s.end&&!$('eEnd').matches(':focus')&&!$('eEnd').dataset.touched)$('eEnd').value='';
+  $('eEnd').placeholder=nowLocal();
+  $('tripCount').textContent=c.count+'건';
+  if(!c.count){$('tripList').innerHTML=`<div class="empty"><strong>아직 콜이 없어요</strong>콜을 마칠 때마다 위에서 저장하면 여기에 쌓여요.</div>`;}
+  else{
+    let prevEnd=P(s.start);
+    $('tripList').innerHTML=[...c.trips].map((t,i)=>{
+      const at=P(t.at);const w=at?Math.max(0,(at-prevEnd)/60000):null;
+      prevEnd=at?new Date(at.getTime()+num(t.min)*60000):prevEnd;
+      return `${w!=null?`<div class="wait">${i===0?'첫 콜까지':'대기'} ${durTxt(w)}</div>`:''}<div class="trip">
+        <span class="t">${esc(hm(t.at))}</span>
+        <div style="min-width:0"><div class="route">${esc(t.from||'출발지 미입력')}<span class="arrow">→</span>${esc(t.to||'도착지 미입력')}</div>
+          <div class="meta">${esc(t.platform||'')}${t.min?` · ${num(t.min)}분 운행`:''}${num(t.rate??20)!==20?` · 수수료 ${num(t.rate)}%`:''}${t.memo?' · '+esc(t.memo):''}</div></div>
+        <div class="amt"><b>${won(tripNet(t))}</b><small>${won(t.fare)}${num(t.tip)?' +팁 '+won(t.tip):''}</small></div>
+        <div class="acts"><button class="btn sm" type="button" data-act="edit" data-id="${esc(t.id)}">수정</button><button class="btn sm" type="button" data-act="del" data-id="${esc(t.id)}">삭제</button></div>
+      </div>`;}).join('');
+  }
+  ['tripSave','endBtn','metaSave','shiftDel'].forEach(k=>$(k).disabled=readOnly);
+}
+$('eEnd').addEventListener('input',()=>$('eEnd').dataset.touched='1');
+
+/* ---------- render: log ---------- */
+function monthShift(ym,d){const [y,m]=ym.split('-').map(Number);const x=new Date(y,m-1+d,1);return `${x.getFullYear()}-${pad(x.getMonth()+1)}`;}
+$('mPrev').onclick=()=>{monthCursor=monthShift(monthCursor,-1);renderLog();};
+$('mNext').onclick=()=>{monthCursor=monthShift(monthCursor,1);renderLog();};
+function sumShifts(list){
+  const now=new Date();let r={fare:0,fees:0,tips:0,net:0,transit:0,profit:0,workMin:0,driveMin:0,count:0,days:list.length,waits:[]};
+  list.forEach(s=>{const c=calcShift(s,now);['fare','fees','tips','net','transit','profit','workMin','driveMin','count'].forEach(k=>r[k]+=c[k]);r.waits.push(...c.waits);});
+  r.hourly=r.workMin?r.profit/(r.workMin/60):0;return r;
+}
+function renderLog(){
+  const [y,m]=monthCursor.split('-');$('mLabel').textContent=`${y}년 ${Number(m)}월`;
+  const list=Object.values(shifts).filter(s=>s.start.slice(0,7)===monthCursor).sort((a,b)=>b.start.localeCompare(a.start));
+  const r=sumShifts(list);
+  $('mTiles').innerHTML=tile('이달 순수익',won(r.profit)+'원',`${r.days}일 근무 · 콜 ${r.count}건`,'hero')+tile('시급',won(r.hourly)+'원',`근무 ${durTxt(r.workMin)}`)+tile('일평균',r.days?won(r.profit/r.days)+'원':'–',r.days?`하루 ${(r.count/r.days).toFixed(1)}콜`:'');
+  if(!list.length){$('shiftList').innerHTML=`<div class="card"><div class="empty"><strong>이 달에는 기록이 없어요</strong>운행 탭에서 근무를 시작하면 날짜별로 여기에 정리돼요.</div></div>`;return;}
+  $('shiftList').innerHTML=list.map(s=>{
+    const c=calcShift(s);const d=P(s.start);const we=d.getDay()===0||d.getDay()===6||s.holiday;
+    const open=openDays.has(s.id);
+    return `<div class="day${open?' open':''}"><button type="button" class="shift-item" data-id="${esc(s.id)}" aria-expanded="${open}">
+      <span class="d"><b>${d.getDate()}</b><span class="${we?'we':''}">${DOW[d.getDay()]}${s.holiday?'·휴':''}</span></span>
+      <span class="mid"><div>${esc(hm(s.start))} – ${s.end?esc(hm(s.end)):'근무 중'} · 콜 ${c.count}건</div><div>${esc([platsOf(s).join('·'),wx(s).join('·'),s.temp!=null&&s.temp!==''?s.temp+'°C':''].filter(Boolean).join(' · '))}${c.transit?' · 교통비 '+won(c.transit):''}</div>${s.memo?`<div class="memo-line">${esc(s.memo)}</div>`:''}</span>
+      <span class="r"><b>${won(c.profit)}</b><small>시급 ${won(c.hourly)}</small></span><span class="chev" aria-hidden="true">›</span></button>${open?dayPanel(s,c):''}</div>`;}).join('');
+}
+function dayPanel(s,c){
+  const rows=c.trips.length?c.trips.map(t=>{
+    const at=P(t.at);const arr=at?toLocal(new Date(at.getTime()+num(t.min)*60000)):null;
+    const has=!!(t.memo&&t.memo.trim());const mo=has&&openMemos.has(t.id);
+    const inner=`<span class="cl-time num">${esc(hm(t.at))||'--:--'}<i>→</i>${t.min&&arr?esc(hm(arr)):'--:--'}</span>
+      <span class="cl-fare num">${won(t.fare)}${num(t.tip)?`<small>+팁 ${won(t.tip)}</small>`:''}</span>
+      <span class="cl-route">${esc(t.from||'출발지 없음')}<i>→</i>${esc(t.to||'도착지 없음')}</span>
+      <span class="cl-meta"><span class="pill">${esc(t.platform||'플랫폼 없음')}</span><span class="muted">${t.min?num(t.min)+'분 운행':'운행시간 없음'}</span>
+        <span class="memo-tag${has?' on':''}" aria-hidden="true">메모${has?(mo?' 접기':' 보기'):' 없음'}</span></span>
+      ${mo?`<span class="cl-memo">${esc(t.memo)}</span>`:''}`;
+    return has?`<button type="button" class="cl-row" data-memo="${esc(t.id)}" aria-expanded="${mo}">${inner}</button>`:`<div class="cl-row">${inner}</div>`;
+  }).join(''):`<div class="empty">이날 저장된 콜이 없어요</div>`;
+  return `<div class="day-panel">
+    <div class="cl-head"><span>출발 → 도착 시각</span><span>금액</span></div>
+    <div class="cl-list">${rows}</div>
+    <div class="cl-sum num">매출 ${won(c.fare)} · 수수료 −${won(c.fees)} · 팁 +${won(c.tips)}${c.transit?' · 교통비 −'+won(c.transit):''}</div>
+    <button type="button" class="btn sm" data-edit="${esc(s.id)}">이 근무 수정하기</button>
+  </div>`;
+}
+const openDays=new Set(), openMemos=new Set();
+$('shiftList').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]');if(ed){openShift(ed.dataset.edit);return;}
+  const m=e.target.closest('[data-memo]');if(m){const id=m.dataset.memo;openMemos.has(id)?openMemos.delete(id):openMemos.add(id);renderLog();return;}
+  const b=e.target.closest('.shift-item');if(b){const id=b.dataset.id;openDays.has(id)?openDays.delete(id):openDays.add(id);renderLog();}
+});
+
+/* ---------- render: stats ---------- */
+const PERIODS=[['week','최근 7일'],['month','이번 달'],['last','지난 달'],['3m','최근 3개월'],['all','전체']];
+$('periodChips').innerHTML=PERIODS.map(([k,l])=>`<button type="button" class="chip" data-p="${k}">${l}</button>`).join('');
+$('periodChips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;period=b.dataset.p;ls.set('daeri.period',period);renderStats();});
+function inPeriod(s){
+  const d=s.start.slice(0,10),now=new Date();const ym=nowLocal().slice(0,7);
+  if(period==='all')return true;
+  if(period==='month')return d.slice(0,7)===ym;
+  if(period==='last')return d.slice(0,7)===monthShift(ym,-1);
+  const back=new Date(now);back.setDate(back.getDate()-(period==='week'?6:90));return d>=toLocal(back).slice(0,10);
+}
+function bars(rows,fmt,sub){
+  if(!rows.length)return `<div class="empty">데이터가 쌓이면 보여요</div>`;
+  const max=Math.max(...rows.map(r=>r.v),1);
+  return `<div class="bars">${rows.map(r=>`<div class="bar-row"><span class="lab">${esc(r.l)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,r.v)/max*100}%"></div></div><span class="val">${fmt(r.v)}${sub&&r.s!=null?`<small>${esc(r.s)}</small>`:''}</span></div>`).join('')}</div>`;
+}
+function group(list,keyFn){const m=new Map();list.forEach(s=>{const k=keyFn(s);if(k==null||k==='')return;if(!m.has(k))m.set(k,[]);m.get(k).push(s);});return m;}
+function renderStats(){
+  renderExp();
+  $('periodChips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===period)));
+  const list=Object.values(shifts).filter(inPeriod);
+  const r=sumShifts(list);
+  const avgWait=r.waits.length?r.waits.reduce((a,b)=>a+b,0)/r.waits.length:0;
+  $('kTiles').innerHTML=
+    tile('순수익',won(r.profit)+'원',`매출 ${won(r.fare)} · 수수료 −${won(r.fees)} · 팁 +${won(r.tips)} · 교통비 −${won(r.transit)}`,'hero')+
+    tile('시급',won(r.hourly)+'원',`근무 ${durTxt(r.workMin)}`)+
+    tile('콜',r.count+'건',r.days?`${r.days}일 · 하루 ${(r.count/r.days).toFixed(1)}건`:'')+
+    tile('콜당 평균 요금',r.count?won(r.fare/r.count)+'원':'–',r.count?`내 몫 ${won(r.net/r.count)}원`:'')+
+    tile('시간당 콜',r.workMin?(r.count/(r.workMin/60)).toFixed(2)+'건':'–','근무시간 기준')+
+    tile('운행 비율',r.workMin?Math.round(r.driveMin/r.workMin*100)+'%':'–',`운행 ${durTxt(r.driveMin)}`)+
+    tile('평균 콜 대기',r.waits.length?durTxt(avgWait):'–','이전 콜 끝 → 다음 콜')+
+    tile('팁 비율',r.fare?((r.tips/r.fare)*100).toFixed(1)+'%':'–',`팁 ${won(r.tips)}원`);
+  if(!list.length){$('statGrid').innerHTML=`<div class="card" style="grid-column:1/-1"><div class="empty"><strong>이 기간에는 기록이 없어요</strong>근무를 몇 번 기록하면 요일·시간대·날씨별로 어디서 잘 버는지 보여요.</div></div>`;return;}
+  const hourlyOf=arr=>{const x=sumShifts(arr);return x.hourly;};
+  // 요일
+  const byDow=group(list,s=>P(s.start).getDay());
+  const dowRows=[1,2,3,4,5,6,0].filter(d=>byDow.has(d)).map(d=>({l:DOW[d]+'요일',v:hourlyOf(byDow.get(d)),s:byDow.get(d).length+'일'}));
+  // 시간대
+  const trips=[];list.forEach(s=>(s.trips||[]).forEach(t=>trips.push({...t,_s:s})));
+  const byHour=new Map();trips.forEach(t=>{if(!t.at)return;const h=P(t.at).getHours();if(!byHour.has(h))byHour.set(h,[]);byHour.get(h).push(t);});
+  const hourOrder=[...Array(24).keys()].map(i=>(i+12)%24).filter(h=>byHour.has(h));
+  const hourRows=hourOrder.map(h=>{const a=byHour.get(h);return {l:`${pad(h)}시`,v:a.length,s:'평균 '+won(a.reduce((x,t)=>x+num(t.fare),0)/a.length)};});
+  // 날씨
+  const byW=new Map();list.forEach(s=>wx(s).forEach(w=>{if(!byW.has(w))byW.set(w,[]);byW.get(w).push(s);}));
+  const wRows=[...byW].map(([k,a])=>({l:k,v:hourlyOf(a),s:a.length+'일'})).sort((a,b)=>b.v-a.v);
+  // 플랫폼
+  const byP=new Map();trips.forEach(t=>{const k=t.platform||'미지정';if(!byP.has(k))byP.set(k,[]);byP.get(k).push(t);});
+  const pRows=[...byP].map(([k,a])=>({l:k,v:a.reduce((x,t)=>x+tripNet(t),0),s:a.length+'건'})).sort((a,b)=>b.v-a.v);
+  // 장소
+  const rank=(key,area)=>{const m=new Map();trips.forEach(t=>{let k=(t[key]||'').trim();if(!k)return;if(area){const sp=splitPlace(k);k=sp.sido&&sp.sigungu?sp.sido+' '+sp.sigungu:k;}const o=m.get(k)||{n:0,f:0};o.n++;o.f+=num(t.fare);m.set(k,o);});
+    const rows=[...m].sort((a,b)=>b[1].n-a[1].n||b[1].f-a[1].f).slice(0,6);
+    return rows.length?`<div class="rank">${rows.map(([k,o])=>`<div><span>${esc(k)}</span><span>${o.n}건 · 평균 ${won(o.f/o.n)}</span></div>`).join('')}</div>`:`<div class="empty">장소를 입력하면 보여요</div>`;};
+  // 요금 구간
+  const bands=[[0,15000,'~1.5만'],[15000,20000,'1.5~2만'],[20000,30000,'2~3만'],[30000,40000,'3~4만'],[40000,1e12,'4만~']];
+  const bandRows=bands.map(([a,b,l])=>({l,v:trips.filter(t=>num(t.fare)>=a&&num(t.fare)<b).length})).filter(x=>x.v);
+  const w=v=>won(v);
+  $('statGrid').innerHTML=
+    `<div class="card"><div class="card-head"><h2>요일별 시급</h2></div>${bars(dowRows,w,true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>콜 잡은 시간대</h2><span class="muted" style="font-size:12px">건수 · 평균 요금</span></div>${bars(hourRows,v=>v+'건',true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>날씨별 시급</h2></div>${bars(wRows,w,true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>플랫폼별 내 몫</h2></div>${bars(pRows,w,true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>요금 구간</h2></div>${bars(bandRows,v=>v+'건',false)}</div>`+
+    `<div class="card"><div class="card-head"><h2>출발 많은 시·군·구</h2></div>${rank('from',true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>도착 많은 시·군·구</h2></div>${rank('to',true)}</div>`+
+    `<div class="card"><div class="card-head"><h2>자주 출발한 동</h2></div>${rank('from')}</div>`+
+    `<div class="card"><div class="card-head"><h2>자주 도착한 동</h2></div>${rank('to')}</div>`;
+}
+
+/* ---------- places ---------- */
+const REGIONS=JSON.parse(document.getElementById('regionData').textContent);
+const SIDOS=Object.keys(REGIONS);
+const PLACES=[];SIDOS.forEach(sd=>Object.entries(REGIONS[sd]).forEach(([sg,list])=>list.forEach(([u,code])=>PLACES.push({sd,sg,u,code,full:sd+' '+sg+' '+u,key:(sd+sg+u).replace(/\s/g,'')}))));
+function splitPlace(str){const p=(str||'').trim().split(/\s+/);if(p.length<3||!SIDOS.includes(p[0]))return {sido:'',sigungu:'',umd:''};return {sido:p[0],sigungu:p.slice(1,-1).join(' '),umd:p[p.length-1]};}
+const spArr=str=>{const x=splitPlace(str);return [x.sido,x.sigungu,x.umd];};
+function placeHtml(v,code){
+  if(!v)return '<span class="ph">동·읍·면까지 선택</span>';
+  const x=splitPlace(v);
+  if(code&&x.umd)return `<span class="pv">${esc(x.umd)}<small>${esc(x.sido+' '+x.sigungu)}</small></span>`;
+  return `<span class="pv">${esc(v)}<small>예전 직접 입력 · 눌러서 다시 선택</small></span>`;
+}
+function syncPlaceBtns(){['tFrom','tTo'].forEach(k=>{const b=$(k+'Btn');b.innerHTML=placeHtml($(k).value,$(k+'Code').value);b.classList.toggle('warn',!!$(k).value&&!$(k+'Code').value);});}
+let pick={target:null,sd:'',sg:''};
+function recentPlaces(){const r=ls.get('daeri.recentPlaces');return Array.isArray(r)?r.filter(x=>x&&x.code&&x.full):[];}
+function openPicker(target){
+  const cur=splitPlace($(target).value);
+  pick={target,sd:cur.sido||'',sg:cur.sido&&REGIONS[cur.sido]&&REGIONS[cur.sido][cur.sigungu]?cur.sigungu:''};
+  if(!pick.sd){const r=recentPlaces()[0];if(r){const x=splitPlace(r.full);pick.sd=x.sido;}}
+  $('sheetTitle').textContent=target==='tFrom'?'출발지 선택':'도착지 선택';
+  $('placeQ').value='';renderPicker();$('sheetBack').hidden=false;document.body.style.overflow='hidden';
+}
+function closePicker(){$('sheetBack').hidden=true;document.body.style.overflow='';const t=pick.target;if(t)$(t+'Btn').focus();}
+function choosePlace(p){
+  const t=pick.target;$(t).value=p.full;$(t+'Code').value=p.code;
+  const r=recentPlaces().filter(x=>x.code!==p.code);r.unshift({full:p.full,code:p.code});ls.set('daeri.recentPlaces',r.slice(0,10));
+  syncPlaceBtns();saveDraft();closePicker();
+  if(t==='tFrom'&&!$('tToCode').value)setTimeout(()=>openPicker('tTo'),120);
+}
+function renderPicker(){
+  const q=$('placeQ').value.replace(/\s/g,'');
+  const body=$('sheetBody');
+  if(q){
+    const starts=[],inc=[];
+    for(const p of PLACES){if(p.u.startsWith(q))starts.push(p);else if(p.key.includes(q))inc.push(p);if(starts.length>=40)break;}
+    const res=starts.concat(inc).slice(0,40);
+    body.innerHTML=res.length?`<div class="res">${res.map((p,i)=>`<button type="button" data-res="${i}"><span>${esc(p.u)}</span><span>${esc(p.sd+' '+p.sg)}</span></button>`).join('')}</div>`:`<div class="empty"><strong>찾는 동네가 없어요</strong>서울·경기·강원·충북·충남·대전의 동·읍·면만 있어요. 아래에서 단계별로 골라 보세요.</div>`;
+    body._res=res;return;
+  }
+  let h='';
+  const rec=recentPlaces();
+  if(rec.length)h+=`<div class="opt-sec">최근 선택</div><div class="chips">${rec.map((r,i)=>`<button type="button" class="chip" data-rec="${i}">${esc(splitPlace(r.full).umd)} <span class="muted">${esc(splitPlace(r.full).sigungu)}</span></button>`).join('')}</div>`;
+  h+=`<div class="crumbs"><button type="button" data-crumb="0">전체</button>${pick.sd?`<span>›</span><button type="button" data-crumb="1">${esc(pick.sd)}</button>`:''}${pick.sg?`<span>›</span><button type="button" data-crumb="2">${esc(pick.sg)}</button>`:''}</div>`;
+  if(!pick.sd){h+=`<div class="opt-sec">시·도</div><div class="opt-grid">${SIDOS.map(s=>`<button type="button" class="opt" data-sd="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;}
+  else if(!pick.sg){h+=`<div class="opt-sec">시·군·구</div><div class="opt-grid wide">${Object.keys(REGIONS[pick.sd]).map(g=>`<button type="button" class="opt" data-sg="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;}
+  else{
+    const list=REGIONS[pick.sd][pick.sg];const cur=$(pick.target+'Code').value;
+    const dong=list.filter(([u])=>!/[읍면]$/.test(u)),em=list.filter(([u])=>/[읍면]$/.test(u));
+    const grid=arr=>`<div class="opt-grid">${arr.map(([u,c])=>`<button type="button" class="opt${c===cur?' sel':''}" data-u="${esc(u)}">${esc(u)}</button>`).join('')}</div>`;
+    if(dong.length)h+=`<div class="opt-sec">동</div>`+grid(dong);
+    if(em.length)h+=`<div class="opt-sec">읍·면</div>`+grid(em);
+  }
+  body.innerHTML=h;
+}
+$('tFromBtn').onclick=()=>openPicker('tFrom');
+$('tToBtn').onclick=()=>openPicker('tTo');
+$('sheetClose').onclick=closePicker;
+$('sheetBack').addEventListener('click',e=>{if(e.target===$('sheetBack'))closePicker();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetBack').hidden)closePicker();});
+$('placeQ').addEventListener('input',renderPicker);
+$('sheetBody').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.res!=null){choosePlace($('sheetBody')._res[+b.dataset.res]);return;}
+  if(b.dataset.rec!=null){const r=recentPlaces()[+b.dataset.rec];const p=PLACES.find(x=>x.code===r.code);if(p)choosePlace(p);return;}
+  if(b.dataset.crumb!=null){const n=+b.dataset.crumb;if(n<1)pick.sd='';if(n<2)pick.sg='';renderPicker();return;}
+  if(b.dataset.sd){pick.sd=b.dataset.sd;pick.sg='';renderPicker();$('sheetBody').scrollTop=0;return;}
+  if(b.dataset.sg){pick.sg=b.dataset.sg;renderPicker();$('sheetBody').scrollTop=0;return;}
+  if(b.dataset.u){const p=PLACES.find(x=>x.sd===pick.sd&&x.sg===pick.sg&&x.u===b.dataset.u);if(p)choosePlace(p);}
+});
+
+/* ---------- export ---------- */
+function buildCsv(){
+  const head=['근무일','요일','공휴일','업무시작','업무마감','근무시간(분)','날씨','기온','사용플랫폼','근무교통비','근무메모','콜시각','출발지','출발시도','출발시군구','출발동','도착지','도착시도','도착시군구','도착동','콜플랫폼','금액','수수료율(%)','수수료','팁','내몫','운행시간(분)','대기시간(분)','콜메모','출발지코드','도착지코드'];
+  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const rows=[head];
+  Object.values(shifts).sort((a,b)=>a.start.localeCompare(b.start)).forEach(s=>{
+    const c=calcShift(s);const base=[s.start.slice(0,10),DOW[P(s.start).getDay()],s.holiday?'Y':'',s.start.replace('T',' '),s.end?s.end.replace('T',' '):'',s.end?Math.round(c.workMin):'',wx(s).join('/'),s.temp??'',platsOf(s).join('/'),num(s.transit),s.memo||''];
+    if(!c.trips.length){rows.push([...base,...Array(20).fill('')]);return;}
+    c.trips.forEach((t,i)=>rows.push([...base,t.at?t.at.replace('T',' '):'',t.from||'',...spArr(t.from),t.to||'',...spArr(t.to),t.platform||'',num(t.fare),num(t.rate??20),fee(t),num(t.tip),tripNet(t),num(t.min),c.waits[i]!=null?Math.round(c.waits[i]):'',t.memo||'',t.fromCode||'',t.toCode||'']));
+  });
+  return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+$('exportBtn').onclick=async()=>{
+  if(!Object.keys(shifts).length){toast('내보낼 기록이 아직 없어요');return;}
+  const csv=buildCsv();const name=`대리일지_${nowLocal().slice(0,10).replace(/-/g,'')}.csv`;
+  let dl=null;try{dl=window.claude&&await window.claude.use('downloads');}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:csv});return;}catch(e){if(e&&e.code==='declined')return;}}
+  try{await navigator.clipboard.writeText(csv);toast('파일 저장이 안 되는 화면이라 CSV를 클립보드에 복사했어요');}catch(e){toast('이 화면에서는 저장할 수 없어요. 브라우저에서 열어 주세요');}
+};
+
+/* ---------- PDF report ---------- */
+const RPT_CSS=`.rb{width:714px;box-sizing:border-box;background:#fff;color:#1b1d22;font-family:'IBM Plex Sans KR','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:12px;line-height:1.45}
+.rb *{box-sizing:border-box}.rb b{font-weight:700}.rb .mono{font-family:'JetBrains Mono','IBM Plex Sans KR',monospace;font-variant-numeric:tabular-nums}
+.rb h1{font-size:26px;margin:0 0 2px;letter-spacing:-.02em}.rb .sub{color:#6b7280;font-size:12px}
+.rb .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #f0a92a;padding-bottom:10px;margin-bottom:14px}
+.rb .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rb .tl{border:1px solid #e3e5ea;border-radius:8px;padding:9px 11px;background:#fafafb}.rb .tl small{display:block;color:#6b7280;font-size:10.5px}.rb .tl b{font-size:16px}
+.rb .tl.hi{background:#fff4dc;border-color:#f0c872}
+.rb h2{font-size:14px;margin:0 0 7px}
+.rb table{width:100%;border-collapse:collapse}.rb th{font-size:10.5px;color:#6b7280;font-weight:600;text-align:left;border-bottom:1.5px solid #c9ccd4;padding:5px 5px}
+.rb td{padding:6px 5px;border-bottom:1px solid #e9eaee;vertical-align:top}.rb .r{text-align:right;white-space:nowrap}
+.rb .memo td{border-bottom:1px solid #e9eaee;color:#555b66;font-size:11px;padding:0 5px 6px 49px}
+.rb .arrow{color:#9aa0ab;margin:0 4px}
+.rb .day{border:1px solid #d9dce3;border-radius:10px;padding:12px 14px}
+.rb .dh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}.rb .dh b{font-size:15px}.rb .dh span{color:#6b7280;font-size:11.5px}
+.rb .ds{display:flex;flex-wrap:wrap;gap:4px 16px;background:#f5f6f8;border-radius:7px;padding:7px 10px;margin-bottom:8px;font-size:11.5px}.rb .ds span{color:#6b7280}.rb .ds b{color:#1b1d22}
+.rb .dm{margin-top:8px;background:#fff8e8;border-left:3px solid #f0a92a;padding:6px 9px;font-size:11.5px}
+.rb .foot{color:#8b909b;font-size:10.5px;margin-top:6px}`;
+function monthsOf(){return [...new Set(Object.values(shifts).map(s=>s.start.slice(0,7)))].sort().reverse();}
+function renderPdfOpts(){
+  const sel=$('pdfMonth');if(!sel)return;const ms=monthsOf(),cur=sel.value;
+  const html=`<option value="all">전체 기간 (${Object.keys(shifts).length}일)</option>`+ms.map(m=>`<option value="${m}">${m.slice(0,4)}년 ${+m.slice(5)}월 (${Object.values(shifts).filter(s=>s.start.startsWith(m)).length}일)</option>`).join('');
+  if(sel.dataset.sig!==html){sel.innerHTML=html;sel.dataset.sig=html;sel.value=sel.dataset.touched&&[...sel.options].some(o=>o.value===cur)?cur:(ms[0]||'all');}
+  $('pdfBtn').disabled=!Object.keys(shifts).length;
+}
+function pdfBlocks(list,title){
+  const rows=list.map(s=>({s,c:calcShift(s)}));
+  const sum=k=>rows.reduce((a,r)=>a+r.c[k],0);
+  const calls=sum('count'),fare=sum('fare'),fees=sum('fees'),tips=sum('tips'),net=sum('net'),transit=sum('transit'),profit=sum('profit'),workMin=sum('workMin'),driveMin=sum('driveMin');
+  const hourly=workMin>0?profit/(workMin/60):0;
+  const tl=(k,v,hi)=>`<div class="tl${hi?' hi':''}"><small>${k}</small><b class="mono">${v}</b></div>`;
+  const first=rows[0].s.start.slice(0,10).replace(/-/g,'.'),last=rows[rows.length-1].s.start.slice(0,10).replace(/-/g,'.');
+  const blocks=[];
+  blocks.push(`<div class="hd"><div><h1>대리일지</h1><div class="sub">${esc(title)} · ${first}${first!==last?' ~ '+last:''}</div></div><div class="sub">작성 ${nowLocal().slice(0,10).replace(/-/g,'.')}</div></div>
+    <div class="tiles">${tl('근무일',rows.length+'일')}${tl('총 콜',calls+'건')}${tl('총 근무시간',durTxt(workMin))}${tl('총 운행시간',durTxt(driveMin))}
+    ${tl('금액 합계',won(fare)+'원')}${tl('수수료',won(fees)+'원')}${tl('팁',won(tips)+'원')}${tl('내 몫 (금액−수수료+팁)',won(net)+'원')}
+    ${tl('교통비',won(transit)+'원')}${tl('순이익',won(profit)+'원',true)}${tl('평균 시급',won(hourly)+'원',true)}${tl('콜당 평균 금액',won(calls?fare/calls:0)+'원')}</div>
+    <div class="foot">수수료는 콜마다 기록한 수수료율 기준이고, 기본은 20%예요. 시급 = 순이익 ÷ 근무시간.</div>`);
+  {const mFrom=rows[0].s.start.slice(0,7),mTo=rows[rows.length-1].s.start.slice(0,7),xs=expIn(mFrom+'-01',lastDay(mTo)).sort((p,q)=>(p.e.date||'').localeCompare(q.e.date||'')),xt=xs.reduce((s,x)=>s+x.amt,0);
+    if(xs.length){const byC=new Map();xs.forEach(x=>byC.set(x.e.cat||'기타',(byC.get(x.e.cat||'기타')||0)+x.amt));
+      blocks.push(`<h2>경비 반영</h2><div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${tl('순이익',won(profit)+'원')}${tl('경비',won(xt)+'원')}${tl('실수익',won(profit-xt)+'원',true)}</div>
+        <table><thead><tr><th>분류</th><th>내용</th><th class="r">금액</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.e.cat||'기타')}</td><td>${esc(x.e.memo||'')}${x.e.rec?' <small>(매월 반복, 일할 계산)</small>':' <small>'+esc((x.e.date||'').slice(5).replace('-','/'))+'</small>'}</td><td class="r mono">${won(x.amt)}</td></tr>`).join('')}</tbody></table>
+        <div class="foot">분류별 · ${[...byC].map(([k,v])=>esc(k)+' '+won(v)).join(' · ')} / 경비 반영 시급 ${won(workMin>0?(profit-xt)/(workMin/60):0)}원</div>`);}}
+  const byP=new Map();rows.forEach(r=>r.c.trips.forEach(t=>{const k=t.platform||'미입력';const a=byP.get(k)||{n:0,fare:0,fee:0,tip:0,net:0};a.n++;a.fare+=num(t.fare);a.fee+=fee(t);a.tip+=num(t.tip);a.net+=tripNet(t);byP.set(k,a);}));
+  if(byP.size)blocks.push(`<h2>플랫폼별</h2><table><thead><tr><th>플랫폼</th><th class="r">건수</th><th class="r">금액</th><th class="r">수수료</th><th class="r">팁</th><th class="r">내 몫</th></tr></thead><tbody>${[...byP].sort((a,b)=>b[1].net-a[1].net).map(([k,a])=>`<tr><td>${esc(k)}</td><td class="r mono">${a.n}</td><td class="r mono">${won(a.fare)}</td><td class="r mono">${won(a.fee)}</td><td class="r mono">${won(a.tip)}</td><td class="r mono"><b>${won(a.net)}</b></td></tr>`).join('')}</tbody></table>`);
+  rows.forEach(({s,c})=>{
+    const d=P(s.start),dd=s.start.slice(0,10).replace(/-/g,'.');
+    const w=wx(s),meta=[w.length?w.join('·'):'',s.temp!==''&&s.temp!=null?s.temp+'°C':'',platsOf(s).join('·')].filter(Boolean).join(' · ');
+    const trs=c.trips.map((t,i)=>`<tr><td class="mono" style="width:44px">${esc(hm(t.at))}</td><td>${esc(t.from||'미입력')}<span class="arrow">→</span>${esc(t.to||'미입력')}</td><td style="width:62px;white-space:nowrap">${esc(t.platform||'')}</td><td class="r mono" style="width:44px">${t.min?num(t.min)+'분':''}</td><td class="r mono" style="width:62px">${won(t.fare)}</td><td class="r mono" style="width:56px">${won(fee(t))}${num(t.rate??20)!==20?'<br><small>'+num(t.rate)+'%</small>':''}</td><td class="r mono" style="width:44px">${num(t.tip)?won(t.tip):''}</td><td class="r mono" style="width:64px"><b>${won(tripNet(t))}</b></td></tr>${t.memo?`<tr class="memo"><td colspan="8">메모 · ${esc(t.memo)}</td></tr>`:''}`).join('');
+    blocks.push(`<div class="day"><div class="dh"><b>${dd} (${DOW[d.getDay()]})${s.holiday?' · 공휴일':''}</b><span>업무 ${hm(s.start)} → ${s.end?hm(s.end):'진행 중'} (${durTxt(c.workMin)})</span></div>
+      ${meta?`<div class="sub" style="margin:-4px 0 8px">${esc(meta)}</div>`:''}
+      <div class="ds"><span>콜 <b>${c.count}건</b></span><span>금액 <b class="mono">${won(c.fare)}</b></span><span>수수료 <b class="mono">${won(c.fees)}</b></span><span>팁 <b class="mono">${won(c.tips)}</b></span><span>내 몫 <b class="mono">${won(c.net)}</b></span>${c.transit?`<span>교통비 <b class="mono">${won(c.transit)}</b></span>`:''}<span>순이익 <b class="mono">${won(c.profit)}</b></span><span>시급 <b class="mono">${won(c.hourly)}</b></span></div>
+      ${c.count?`<table><thead><tr><th>시각</th><th>출발지 → 도착지</th><th>플랫폼</th><th class="r">운행</th><th class="r">금액</th><th class="r">수수료</th><th class="r">팁</th><th class="r">내 몫</th></tr></thead><tbody>${trs}</tbody></table>`:'<div class="sub">이 날은 기록된 콜이 없어요.</div>'}
+      ${s.memo?`<div class="dm">근무 메모 · ${esc(s.memo)}</div>`:''}</div>`);
+  });
+  return blocks;
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
+async function makePdf(list,title,onProg){
+  if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  try{await document.fonts.ready;}catch(e){}
+  const stage=document.createElement('div');stage.style.cssText='position:fixed;left:-10000px;top:0;width:714px;pointer-events:none';
+  stage.innerHTML=`<style>${RPT_CSS}</style>`;document.body.appendChild(stage);
+  try{
+    const blocks=pdfBlocks(list,title),{jsPDF}=window.jspdf;
+    const doc=new jsPDF({unit:'pt',format:'a4'}),PW=595.28,PH=841.89,M=30,K=(PW-2*M)/714,SC=2,BOT=PH-M-12,GAP=9;
+    let y=M;
+    for(let i=0;i<blocks.length;i++){
+      onProg&&onProg(i+1,blocks.length);
+      const b=document.createElement('div');b.className='rb';b.innerHTML=blocks[i];stage.appendChild(b);
+      const cv=await window.html2canvas(b,{scale:SC,backgroundColor:'#ffffff',logging:false});stage.removeChild(b);
+      const hPt=cv.height/SC*K;
+      if(hPt>BOT-M){ // taller than a page: slice
+        if(y>M){doc.addPage();y=M;}
+        const chunk=Math.floor((BOT-M)/K*SC);
+        for(let off=0;off<cv.height;off+=chunk){
+          const h=Math.min(chunk,cv.height-off),t=document.createElement('canvas');t.width=cv.width;t.height=h;
+          const cx=t.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,t.width,h);cx.drawImage(cv,0,off,cv.width,h,0,0,cv.width,h);
+          if(off>0){doc.addPage();y=M;}
+          doc.addImage(t.toDataURL('image/jpeg',.92),'JPEG',M,y,714*K,h/SC*K);y+=h/SC*K+GAP;}
+        continue;}
+      if(y+hPt>BOT&&y>M){doc.addPage();y=M;}
+      doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',M,y,714*K,hPt);y+=hPt+GAP;
+    }
+    const n=doc.getNumberOfPages();
+    for(let p=1;p<=n;p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(150);doc.text(`${p} / ${n}`,PW/2,PH-14,{align:'center'});}
+    return doc.output('blob');
+  }finally{stage.remove();}
+}
+let pdfBusy=false;
+$('pdfMonth').addEventListener('change',()=>{$('pdfMonth').dataset.touched='1';});
+$('pdfBtn').onclick=async()=>{
+  if(pdfBusy)return;
+  const m=$('pdfMonth').value;
+  const list=Object.values(shifts).filter(s=>m==='all'||s.start.startsWith(m)).sort((a,b)=>a.start.localeCompare(b.start));
+  if(!list.length){toast('내보낼 기록이 아직 없어요');return;}
+  const title=m==='all'?'전체 기간':`${m.slice(0,4)}년 ${+m.slice(5)}월`;
+  const btn=$('pdfBtn');pdfBusy=true;btn.disabled=true;const old=btn.textContent;
+  try{
+    const blob=await makePdf(list,title,(i,n)=>{btn.textContent=`PDF 만드는 중… ${i}/${n}`;});
+    let dl=null;try{dl=window.claude&&await window.claude.use('downloads');}catch(e){}
+    if(!dl){toast('이 화면에서는 저장할 수 없어요. 브라우저에서 열어 주세요');return;}
+    try{await dl.save({filename:`대리일지_${m==='all'?'전체':m}.pdf`,data:blob});toast('PDF를 저장했어요');}
+    catch(e){if(!(e&&e.code==='declined'))toast('PDF를 저장하지 못했어요');}
+  }catch(e){toast('PDF를 만들지 못했어요. 네트워크를 확인해 주세요');}
+  finally{pdfBusy=false;btn.textContent=old;btn.disabled=!Object.keys(shifts).length;}
+};
+
+/* ---------- guides ---------- */
+let guides={},gstore=null,gEdit=null,gMode='list',gQ=Promise.resolve();
+const R={deck:[],i:0,reveal:false,done:0};
+const GCATS=['시간대','콜 순서','복귀','원칙','요약'];
+const hh=h=>h===24?'24':String(h);
+const slotTxt=g=>g.from!=null&&g.to!=null&&g.from!==''?`${hh(g.from)}~${hh(g.to)}시`:'';
+function inSlot(g,h){if(g.from==null||g.to==null||g.from==='')return false;const f=+g.from,t=+g.to;return f<t?h>=f&&h<t:(h>=f||h<t);}
+const nowGuides=()=>{const h=new Date().getHours();return Object.values(guides).filter(g=>inSlot(g,h)).sort((a,b)=>(+b.pin||0)-(+a.pin||0));};
+const gBody=t=>esc(t).replace(/\n/g,'<br>');
+function gSave(g){
+  if(readOnly){toast('이 일지는 주인만 고칠 수 있어요');return;}
+  guides[g.id]=g;renderGuide();renderGNow();
+  gQ=gQ.then(()=>gstore&&gstore.save(g)).catch(()=>toast('저장하지 못했어요. 다시 시도해 주세요'));
+}
+function gDel(id){
+  if(readOnly)return;delete guides[id];renderGuide();renderGNow();
+  gQ=gQ.then(()=>gstore&&gstore.remove(id)).catch(()=>toast('삭제하지 못했어요'));
+}
+const gid=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SEEDS=[
+ {title:'19~20시 · 콜은 적고 기사는 많은 시간',cat:'시간대',from:19,to:20,pin:0,body:'콜 적고 기사 많음 = 단가 낮고 차 막힘\n콜 잡기 시작하면 35k 이상이면 어디든 출발. 없으면 30k라도\n도착지를 너무 크게 신경 쓰지 말 것'},
+ {title:'20~21시 · 콜 상황이 조금 나아짐',cat:'시간대',from:20,to:21,pin:0,body:'도착하자마자 바로 콜을 잡아서 대기 시간을 줄이기\n40k 이상이면 좋지만, 없으면 30~35k라도 잡아서 바로 일하기'},
+ {title:'21~22시 · 어디서든 콜 많고 단가 좋음',cat:'시간대',from:21,to:22,pin:0,body:'기사가 흩어져 있고 공급이 많아서 어디서든 콜이 많고 단가도 좋음\n복귀를 어느 정도 생각하며 콜 잡기\n23시까지는 서울 또는 서울 근처로 돌아온다고 생각하고, 시간과 현재 위치를 고려하기'},
+ {title:'23시 이후 · 복귀 모드',cat:'시간대',from:23,to:5,pin:0,body:'복귀를 위해 집 근처에 있어야 함. 실제 콜은 언제든 15~25k가 가장 많기 때문\n멀리에서 멀리 가는 콜은 없음. 스텝을 밟고 올라와야 함\n복귀는 투루카 (분당 300~400원)'},
+ {title:'콜 순서별 전략',cat:'콜 순서',from:null,to:null,pin:0,body:'1~2번째 콜: 21시쯤까지 합쳐서 70k\n3번째 콜: 40k 이상, 콜 수요 괜찮은 먼 곳을 도착지로\n4번째 콜: 현재 위치마다 다르지만 가능하면 멀리 가되 서울 근처로\n5번째 콜: 23시 부근일 확률이 높음'},
+ {title:'콜은 도착 후 바로 잡고 바로 이동',cat:'원칙',from:null,to:null,pin:1,body:'도착하자마자 콜을 잡고, 바로 이동해서 일하는 게 베스트'},
+ {title:'요약 · 키워드는 복귀용',cat:'요약',from:null,to:null,pin:1,body:'5km 정도는 괜찮으니 반경을 넓혀서 콜 선택 확률 올리기\n시골 같은 곳으로 멀리 가도 괜찮다\n키워드는 복귀용\n회사에서 콜 타고 나가는 게 베스트\n복귀 동선 생각하며 운영하기'}
+];
+function gCard(g,open){
+  const sl=slotTxt(g);
+  return `<details class="gcard"${open?' open':''} data-id="${esc(g.id)}"><summary><span class="gt">${g.pin?'<span class="gpin" aria-label="핵심">★</span>':''}${esc(g.title||'제목 없음')}</span><span class="gm2">${sl?`<span class="gtag">${sl}</span>`:''}${g.ok?`<span class="gtag ok">기억 ${g.ok}회</span>`:''}</span></summary>
+    <div class="gbody">${gBody(g.body||'')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" type="button" data-gact="edit">수정</button><button class="btn sm" type="button" data-gact="del">삭제</button></div></details>`;
+}
+function renderGuide(){
+  if(tab!=='guide')return;
+  $('gModeChips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===gMode)));
+  $('gNew').hidden=gMode!=='list';
+  const all=Object.values(guides),box=$('gBody');
+  if(!all.length&&!gEdit){
+    box.innerHTML=`<div class="card"><div class="empty"><strong>아직 가이드가 없어요</strong>시간대별 전략, 콜 고르는 기준, 복귀 요령처럼 나중에 다시 보고 싶은 내용을 적어 두세요.</div>
+      <button class="btn primary block" type="button" data-gact="seed">내가 정리해 둔 가이드 넣기</button>
+      <button class="btn block" type="button" data-gact="new">직접 새로 쓰기</button></div>`;return;}
+  if(gMode==='remind'){renderRemind(box);return;}
+  const now=nowGuides(),h=new Date().getHours();
+  let html='';
+  if(now.length)html+=`<div class="card gnow"><div class="card-head"><h2>지금 ${h}시 · 이 시간대 가이드</h2></div>${now.map(g=>gCard(g,true)).join('')}</div>`;
+  const order=g=>g.from!=null&&g.from!==''?+g.from:99;
+  const cats=[...GCATS,...new Set(all.map(g=>g.cat).filter(c=>c&&!GCATS.includes(c)))];
+  cats.forEach(c=>{
+    const list=all.filter(g=>(g.cat||'원칙')===c).sort((a,b)=>(+b.pin||0)-(+a.pin||0)||order(a)-order(b)||(a.created||'').localeCompare(b.created||''));
+    if(list.length)html+=`<div class="card"><div class="card-head"><h2>${esc(c)}</h2><span class="muted" style="font-size:13px">${list.length}개</span></div>${list.map(g=>gCard(g,false)).join('')}</div>`;
+  });
+  box.innerHTML=html;
+}
+function buildDeck(){
+  const h=new Date().getHours();
+  R.deck=Object.values(guides).sort((a,b)=>(inSlot(b,h)?1:0)-(inSlot(a,h)?1:0)||(+b.pin||0)-(+a.pin||0)||(a.ok||0)-(b.ok||0)||(a.last||'').localeCompare(b.last||'')).map(g=>g.id);
+  R.i=0;R.reveal=false;R.done=0;
+}
+function renderRemind(box){
+  if(!R.deck.length||R.deck.some(id=>!guides[id]))buildDeck();
+  if(R.i>=R.deck.length){box.innerHTML=`<div class="card"><div class="empty"><strong>한 바퀴 끝!</strong>기억난 가이드 ${R.done}개 / 전체 ${R.deck.length}개</div><button class="btn primary block" type="button" data-gact="again">다시 처음부터</button></div>`;return;}
+  const g=guides[R.deck[R.i]],sl=slotTxt(g);
+  box.innerHTML=`<div class="card gremind"><div class="card-head"><span class="muted" style="font-size:13px">${R.i+1} / ${R.deck.length}</span><span class="gm2">${g.pin?'<span class="gtag">★ 핵심</span>':''}${sl?`<span class="gtag">${sl}</span>`:''}<span class="gtag">${esc(g.cat||'')}</span></span></div>
+    <h2 class="gbig">${esc(g.title||'제목 없음')}</h2>
+    ${R.reveal?`<div class="gbody big">${gBody(g.body||'')}</div>`:`<button class="btn block" type="button" data-gact="reveal" style="min-height:96px">먼저 떠올려 보고, 눌러서 내용 확인</button>`}
+    <div class="row" style="gap:8px"><button class="btn grow" type="button" data-gact="skip">다시 볼래요</button><button class="btn primary grow" type="button" data-gact="got">기억났어요</button></div></div>`;
+}
+function renderGNow(){
+  const b=$('gNow');if(!b)return;
+  const list=tab==='drive'?nowGuides():[];
+  if(!list.length){b.hidden=true;return;}
+  b.hidden=false;
+  b.innerHTML=`<div style="min-width:0;flex:1"><b>지금 ${new Date().getHours()}시 가이드</b>${list.slice(0,2).map(g=>`<div class="gnl"><span class="gnt">${esc(g.title)}</span><span class="gnb">${gBody(g.body||'')}</span></div>`).join('')}</div><button class="btn sm" type="button" id="gNowOpen">가이드 열기</button>`;
+}
+function openEditor(g){
+  gEdit=g?{...g}:{id:null,title:'',cat:'시간대',from:null,to:null,pin:0,body:''};
+  const e=$('gEditor');e.hidden=false;
+  const hrs=(max,sel)=>`<option value="">없음</option>`+Array.from({length:max+1},(_,i)=>`<option value="${i}"${sel!=null&&sel!==''&&+sel===i?' selected':''}>${i}시</option>`).join('');
+  e.innerHTML=`<div class="card-head"><h2>${gEdit.id?'가이드 수정':'새 가이드'}</h2></div>
+    <div class="field"><label for="geTitle">제목</label><input id="geTitle" maxlength="60" placeholder="예: 21~22시 · 어디서든 콜 많음" value="${esc(gEdit.title)}"></div>
+    <div class="field"><span class="label">분류</span><div class="chips" id="geCat">${[...new Set([...GCATS,gEdit.cat].filter(Boolean))].map(c=>`<button type="button" class="chip" data-c="${esc(c)}" aria-pressed="${c===gEdit.cat}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="row"><div class="field" style="flex:1"><label for="geFrom">적용 시간 (시작)</label><select id="geFrom">${hrs(23,gEdit.from)}</select></div><div class="field" style="flex:1"><label for="geTo">적용 시간 (끝)</label><select id="geTo">${hrs(24,gEdit.to)}</select></div></div>
+    <div class="muted" style="font-size:12px;margin-top:-6px">시간을 정하면 그 시간대에 운행 화면 맨 위에 자동으로 떠요. 23시~5시처럼 자정을 넘겨도 돼요.</div>
+    <div class="field"><span class="label">리마인드 우선</span><div class="chips"><button type="button" class="chip" id="gePin" aria-pressed="${!!gEdit.pin}">★ 핵심으로 표시</button></div></div>
+    <div class="field"><label for="geBody">내용 (줄바꿈으로 항목 구분)</label><textarea id="geBody" rows="8" placeholder="한 줄에 하나씩 적으면 읽기 좋아요">${esc(gEdit.body)}</textarea></div>
+    <div class="row"><button class="btn primary grow" type="button" id="geSave">저장</button><button class="btn" type="button" id="geCancel">취소</button></div>`;
+  e.scrollIntoView({behavior:'smooth',block:'start'});$('geTitle').focus({preventScroll:true});
+}
+function closeEditor(){gEdit=null;$('gEditor').hidden=true;$('gEditor').innerHTML='';}
+$('gEditor').addEventListener('click',e=>{
+  const c=e.target.closest('#geCat .chip');if(c){gEdit.cat=c.dataset.c;$('geCat').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b===c)));return;}
+  if(e.target.closest('#gePin')){gEdit.pin=gEdit.pin?0:1;$('gePin').setAttribute('aria-pressed',String(!!gEdit.pin));return;}
+  if(e.target.closest('#geCancel')){closeEditor();return;}
+  if(e.target.closest('#geSave')){
+    const title=$('geTitle').value.trim(),body=$('geBody').value.trim();
+    if(!title&&!body){toast('제목이나 내용을 적어 주세요');return;}
+    const f=$('geFrom').value,t=$('geTo').value;
+    if((f===''||t==='')&&!(f===''&&t==='')){toast('시간은 시작과 끝을 둘 다 정해 주세요');return;}
+    const old=gEdit.id?guides[gEdit.id]:null;
+    gSave({...(old||{ok:0,last:'',created:nowLocal()}),id:gEdit.id||gid(),title:title||body.split('\n')[0].slice(0,30),cat:gEdit.cat||'원칙',from:f===''?null:+f,to:t===''?null:+t,pin:gEdit.pin?1:0,body,updated:nowLocal()});
+    closeEditor();toast('가이드를 저장했어요');
+  }
+});
+$('gNew').onclick=()=>openEditor(null);
+$('gModeChips').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;gMode=b.dataset.m;if(gMode==='remind'){closeEditor();buildDeck();}renderGuide();});
+$('gBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-gact]');if(!b)return;const a=b.dataset.gact;
+  const id=b.closest('.gcard')&&b.closest('.gcard').dataset.id;
+  if(a==='edit')openEditor(guides[id]);
+  else if(a==='del'){if(confirm('이 가이드를 삭제할까요?'))gDel(id);}
+  else if(a==='new')openEditor(null);
+  else if(a==='seed'){SEEDS.forEach((s,i)=>gSave({...s,id:gid(),ok:0,last:'',created:nowLocal().slice(0,16)+':'+String(i).padStart(2,'0')}));toast('가이드를 넣었어요');}
+  else if(a==='reveal'){R.reveal=true;renderGuide();}
+  else if(a==='skip'){R.i++;R.reveal=false;renderGuide();}
+  else if(a==='got'){const g=guides[R.deck[R.i]];if(g)gSave({...g,ok:(g.ok||0)+1,last:nowLocal()});R.done++;R.i++;R.reveal=false;renderGuide();}
+  else if(a==='again'){buildDeck();renderGuide();}
+});
+document.addEventListener('click',e=>{if(e.target.closest('#gNowOpen'))go('guide');});
+setInterval(()=>{if(tab==='drive')renderGNow();},60000);
+
+/* ---------- expenses ---------- */
+let expenses={},exStore=null,exEdit=null,exQ=Promise.resolve();
+const ECATS=['앱·프로그램 이용비','보험료','주유·충전·주차','식비','차량 정비','기타'];
+const ymd=d=>toLocal(d).slice(0,10);
+const lastDay=m=>{const[y,mm]=m.split('-').map(Number);return ymd(new Date(y,mm,0));};
+function periodRange(){
+  const now=new Date(),ym=nowLocal().slice(0,7);
+  if(period==='month')return[ym+'-01',lastDay(ym)];
+  if(period==='last'){const p=monthShift(ym,-1);return[p+'-01',lastDay(p)];}
+  if(period==='all'){const ds=Object.values(shifts).map(s=>s.start.slice(0,10)).concat(Object.values(expenses).map(e=>e.date).filter(Boolean)).sort();return[ds[0]||ym+'-01',lastDay(ym)];}
+  const back=new Date(now);back.setDate(back.getDate()-(period==='week'?6:90));return[ymd(back),ymd(now)];
+}
+function expIn(from,to){
+  const out=[];
+  Object.values(expenses).forEach(e=>{
+    if(!e.date)return;
+    if(!e.rec){if(e.date>=from&&e.date<=to)out.push({e,amt:num(e.amount)});return;}
+    const sm=e.date.slice(0,7),em=e.end||'9999-12',tm=to.slice(0,7);let amt=0;
+    for(let m=from.slice(0,7);m<=tm;m=monthShift(m,1)){
+      if(m<sm||m>em)continue;
+      const ms=m+'-01',me=lastDay(m),a=ms>from?ms:from,b=me<to?me:to;
+      const days=(new Date(b)-new Date(a))/864e5+1;amt+=num(e.amount)*days/(+me.slice(8));
+    }
+    if(amt>0)out.push({e,amt});
+  });
+  return out;
+}
+function exSave(e){
+  if(readOnly){toast('이 일지는 주인만 고칠 수 있어요');return;}
+  expenses[e.id]=e;renderExp();
+  exQ=exQ.then(()=>exStore&&exStore.save(e)).catch(()=>toast('저장하지 못했어요. 다시 시도해 주세요'));
+}
+function exDel(id){
+  if(readOnly)return;delete expenses[id];renderExp();
+  exQ=exQ.then(()=>exStore&&exStore.remove(id)).catch(()=>toast('삭제하지 못했어요'));
+}
+function renderExp(){
+  if(!$('expCard'))return;
+  const[from,to]=periodRange(),items=expIn(from,to).sort((a,b)=>(b.e.date||'').localeCompare(a.e.date||''));
+  const r=sumShifts(Object.values(shifts).filter(inPeriod)),total=items.reduce((a,x)=>a+x.amt,0),real=r.profit-total,hr=r.workMin?real/(r.workMin/60):0;
+  $('exSum').innerHTML=`<div class="exeq"><div><small>순수익</small><b class="num">${won(r.profit)}</b></div><span>−</span><div><small>경비</small><b class="num">${won(total)}</b></div><span>=</span><div class="hi"><small>실수익</small><b class="num">${won(real)}</b></div></div>
+    <div class="muted" style="font-size:13px">경비를 반영한 시급 <b class="num" style="color:var(--fg)">${won(hr)}원</b> · 근무 ${durTxt(r.workMin)}</div>`;
+  const byC=new Map();items.forEach(x=>byC.set(x.e.cat||'기타',(byC.get(x.e.cat||'기타')||0)+x.amt));
+  $('exBars').innerHTML=byC.size?bars([...byC].map(([l,v])=>({l,v})).sort((a,b)=>b.v-a.v),v=>won(v)+'원',false):'';
+  $('exList').innerHTML=items.length?items.map(({e})=>`<button type="button" class="exrow" data-id="${esc(e.id)}"><span class="ed">${esc(e.rec?'매월':(e.date||'').slice(5).replace('-','/'))}</span><span class="ec">${esc(e.cat||'기타')}${e.memo?`<small>${esc(e.memo)}</small>`:''}</span><span class="ea num">${won(e.amount)}${e.rec?'<small>/월</small>':''}</span></button>`).join('')+(items.some(x=>x.e.rec)?'<p class="note" style="margin:6px 0 0">매월 반복 경비는 기간에 맞춰 일할로 계산해요.</p>':''):'<div class="empty"><strong>이 기간에 기록한 경비가 없어요</strong>앱 이용비, 보험료처럼 나가는 돈을 적어 두면 진짜 남는 돈이 보여요.</div>';
+}
+function openExForm(e){
+  exEdit=e?{...e}:{id:null,date:nowLocal().slice(0,10),cat:ECATS[0],amount:'',memo:'',rec:0,end:''};
+  const f=$('exForm');f.hidden=false;
+  f.innerHTML=`<div class="card-head"><h3 style="margin:0;font-size:15px">${exEdit.id?'경비 수정':'경비 추가'}</h3></div>
+    <div class="field"><span class="label">분류</span><div class="chips" id="exCats">${ECATS.map(c=>`<button type="button" class="chip" data-c="${esc(c)}" aria-pressed="${c===exEdit.cat}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="row"><div class="field" style="flex:1"><label for="exAmt">금액 (원)</label><input id="exAmt" inputmode="numeric" placeholder="예: 15000" value="${exEdit.amount===''?'':esc(exEdit.amount)}"></div>
+    <div class="field" style="flex:1"><label for="exDate">${exEdit.rec?'시작일':'날짜'}</label><input id="exDate" type="date" value="${esc(exEdit.date)}"></div></div>
+    <div class="field"><label for="exMemo">메모 (선택)</label><input id="exMemo" maxlength="60" placeholder="예: 로지 1개월" value="${esc(exEdit.memo||'')}"></div>
+    <div class="field"><span class="label">반복</span><div class="chips"><button type="button" class="chip" id="exRec" aria-pressed="${!!exEdit.rec}">매월 반복되는 경비예요</button></div></div>
+    <div class="field" id="exEndF" ${exEdit.rec?'':'hidden'}><label for="exEnd">종료월 (그만뒀다면, 비우면 계속)</label><input id="exEnd" type="month" value="${esc(exEdit.end||'')}"></div>
+    <div class="row"><button class="btn primary grow" type="button" id="exSaveBtn">저장</button><button class="btn" type="button" id="exCancel">취소</button>${exEdit.id?'<button class="btn" type="button" id="exDelBtn">삭제</button>':''}</div>`;
+  f.scrollIntoView({behavior:'smooth',block:'nearest'});$('exAmt').focus({preventScroll:true});
+}
+function closeExForm(){exEdit=null;$('exForm').hidden=true;$('exForm').innerHTML='';}
+$('exAdd').onclick=()=>openExForm(null);
+$('exList').addEventListener('click',e=>{const b=e.target.closest('.exrow');if(b&&expenses[b.dataset.id])openExForm(expenses[b.dataset.id]);});
+$('exForm').addEventListener('click',e=>{
+  const c=e.target.closest('#exCats .chip');if(c){exEdit.cat=c.dataset.c;$('exCats').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b===c)));return;}
+  if(e.target.closest('#exRec')){exEdit.rec=exEdit.rec?0:1;$('exRec').setAttribute('aria-pressed',String(!!exEdit.rec));$('exEndF').hidden=!exEdit.rec;document.querySelector('label[for="exDate"]').textContent=exEdit.rec?'시작일':'날짜';return;}
+  if(e.target.closest('#exCancel')){closeExForm();return;}
+  if(e.target.closest('#exDelBtn')){if(confirm('이 경비를 삭제할까요?')){exDel(exEdit.id);closeExForm();}return;}
+  if(e.target.closest('#exSaveBtn')){
+    const amt=Math.round(Number(String($('exAmt').value).replace(/[^\d.]/g,'')));
+    if(!amt||amt<=0){toast('금액을 입력해 주세요');return;}
+    const date=$('exDate').value;if(!date){toast('날짜를 정해 주세요');return;}
+    const end=exEdit.rec?$('exEnd').value:'';
+    if(end&&end<date.slice(0,7)){toast('종료월이 시작일보다 빠를 수 없어요');return;}
+    const old=exEdit.id?expenses[exEdit.id]:null;
+    exSave({...(old||{created:nowLocal()}),id:exEdit.id||gid(),date,cat:exEdit.cat||'기타',amount:amt,memo:$('exMemo').value.trim(),rec:exEdit.rec?1:0,end});
+    closeExForm();toast('경비를 저장했어요');
+  }
+});
+
+/* ---------- nav ---------- */
+function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}renderAll();window.scrollTo(0,0);}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{if(addingPast&&b.dataset.tab!=='drive'){addingPast=false;setStartMode('live');}if(b.dataset.tab==='drive'&&tab==='drive'&&curId){curId=null;resetTripForm();loadMeta();}go(b.dataset.tab);});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['drive','log','stats','map','guide'].includes(h)&&h!==tab){tab=h;renderAll();}});
+function renderAll(){
+  ['drive','log','stats','map','guide'].forEach(k=>$('view-'+k).hidden=k!==tab);
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
+  const d=new Date();$('todayLabel').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
+  if(curId&&!shifts[curId])curId=null;
+  if(tab==='drive')renderDrive();if(tab==='log')renderLog();if(tab==='stats'){renderStats();renderPdfOpts();}if(tab==='map'&&window.__geoShow)window.__geoShow();renderGuide();renderGNow();
+}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
+setInterval(()=>{if(tab==='drive'){const s=currentShift();if(s&&!s.end)renderDrive();}},30000);
+
+/* boot */
+const h=location.hash.slice(1);if(['drive','log','stats','map','guide'].includes(h))tab=h;
+const draft=ls.get('daeri.draft');
+resetTripForm();
+if(draft){TF.forEach(k=>{if(draft[k]!=null&&draft[k]!=='')$(k).value=draft[k];});if(draft.tPlat){form.tPlat=draft.tPlat;syncs.tPlat();}updateCalc();}
+syncPlaceBtns();
+let metaLoadedFor=null;
+const _render=renderAll;renderAll=function(){_render();const s=currentShift();if(s&&metaLoadedFor!==s.id){metaLoadedFor=s.id;loadMeta();}};
+setStartMode('live');
+init();
+})();
+</script>
+<script>
+(async function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const NS='http://www.w3.org/2000/svg';
+const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in(a||{}))e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SIDOVAR={'서울':'--c1','인천':'--c2','경기':'--c3'};
+const BANDS=[{max:10,n:'아주 가까움',r:'10km 이내'},{max:25,n:'가까움',r:'10~25km'},{max:45,n:'보통',r:'25~45km'},{max:70,n:'멂',r:'45~70km'},{max:1e9,n:'아주 멂',r:'70km 이상'}];
+const bandOf=km=>BANDS.findIndex(b=>km<b.max);
+const bandFill=i=>`color-mix(in srgb, var(--accent) ${[88,64,44,26,12][i]}%, var(--surface))`;
+
+let RAW=null,DONG=[],units=[],byId=new Map(),pathEls=new Map(),m2u=new Map();
+let insetEls=new Map(),insetSelP=null,insetLblG=null;
+let PLACES=[],PKEY=new Map();
+const S={inset:ls.get('geo.inset')!==0,ib:null,merge:ls.get('geo.merge')!==0,labels:ls.get('geo.labels')==='auto'?'auto':'all',dong:ls.get('geo.dong')!==0,layer:'sido',sel:null,from:null,to:null,base:null,view:{k:1,tx:0,ty:0},k0:1,fitted:true,hit:[]};
+
+/* ---------- data ---------- */
+async function load(){
+  $('geo-loading').hidden=false;$('geo-loading').innerHTML='<span>지도를 불러오는 중…</span>';
+  try{
+    const r=await fetch('map.json');if(!r.ok)throw new Error(r.status);RAW=await r.json();
+  }catch(e){
+    $('geo-loading').innerHTML='<span>지도를 불러오지 못했어요.</span><button class="btn sm" id="geo-retry" type="button">다시 시도</button>';
+    $('geo-retry').onclick=()=>init();return false;
+  }
+  try{const r=await fetch('dong.json');if(r.ok)DONG=await r.json();}catch(e){DONG=[];}
+  $('geo-loading').hidden=true;return true;
+}
+function buildPlaces(){
+  PLACES=[];PKEY=new Map();
+  const add=p=>{PLACES.push(p);PKEY.set(p.key,p);};
+  RAW.f.forEach((f,i)=>add({key:'g:'+f.id,kind:'g',n:f.n,gu:f.n,sub:f.s,x:f.cx,y:f.cy,fid:f.id,d:f.d,tag:f.n.includes(' ')?'구':(/[시]$/.test(f.n)?'시':/[구]$/.test(f.n)?'구':'군')}));
+  RAW.groups.forEach(g=>add({key:'G:'+g.s+':'+g.n,kind:'g',n:g.n,gu:g.n,sub:g.s,x:g.cx,y:g.cy,fid:g.m[0],d:g.d,tag:'시',grp:true}));
+  DONG.forEach(([n,px,py,fi])=>{const f=RAW.f[fi];if(!f)return;add({key:'d:'+f.id+':'+n,kind:'d',n,gu:f.n,sub:f.s+' '+f.n,x:px/10,y:py/10,fid:f.id,d:f.d,tag:/[읍면]$/.test(n)?n.slice(-1):'동'});});
+}
+const label=p=>p.kind==='d'?`${p.gu} ${p.n}`:p.n;
+function buildUnits(){
+  const f=RAW.f,gmap=new Map();
+  if(S.merge)RAW.groups.forEach(g=>gmap.set(g.s+'|'+g.n,g));
+  m2u=new Map();const done=new Set();units=[];
+  f.forEach(x=>{
+    const g=S.merge?gmap.get(x.s+'|'+x.g):null;
+    if(g){
+      const id='g:'+g.s+':'+g.n;
+      if(!done.has(id)){done.add(id);const mem=f.filter(y=>y.s===g.s&&y.g===g.n);
+        units.push({id,n:g.n,s:g.s,d:g.d,lx:g.lx,ly:g.ly,cx:g.cx,cy:g.cy,a:mem.reduce((a,y)=>a+y.a,0)});}
+      m2u.set(x.id,id);
+    }else{units.push({id:x.id,n:x.n,s:x.s,d:x.d,lx:x.lx,ly:x.ly,cx:x.cx,cy:x.cy,a:x.a});m2u.set(x.id,x.id);}
+  });
+  byId=new Map(units.map(u=>[u.id,u]));
+}
+function renderUnits(){
+  const g=$('geo-units');g.textContent='';pathEls.clear();
+  units.forEach(u=>{const p=el('path',{d:u.d,class:'u','data-id':u.id});g.appendChild(p);pathEls.set(u.id,p);});
+  const sl=$('geo-sidoLines');if(!sl.childNodes.length)RAW.sido.forEach(s=>sl.appendChild(el('path',{d:s.d,class:'sidoL'})));
+  buildInset();updateFills();updateSel();
+}
+
+/* ---------- distance helpers ---------- */
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function dirTo(a,b){const km=dist(a,b);if(km<1.5)return '바로 근처';const ang=Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI;return ['동','북동','북','북서','서','남서','남','남동'][Math.round(((ang+360)%360)/45)%8]+'쪽';}
+const fmtMin=m=>m<5?'5분 이내':m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'');
+function drive(km){const lo=Math.max(5,Math.round(km*1.25/80*60/5)*5),hi=Math.max(10,Math.round(km*1.4/50*60/5)*5);return lo>=hi?fmtMin(hi):fmtMin(lo)+' ~ '+fmtMin(hi);}
+const fmtKm=km=>km<10?km.toFixed(1):String(Math.round(km));
+
+/* ---------- fills / legend ---------- */
+function fillFor(u){
+  if(S.layer==='base'&&S.base)return bandFill(bandOf(Math.hypot(u.cx-S.base.x,u.cy-S.base.y)));
+  return `color-mix(in srgb, var(${SIDOVAR[u.s]}) 42%, var(--surface))`;
+}
+function updateFills(){pathEls.forEach((p,id)=>{p.style.fill=fillFor(byId.get(id));});insetEls.forEach((p,id)=>{p.style.fill=fillFor(byId.get(id));});renderLegend();renderLayers();}
+function renderLegend(){
+  const L=$('geo-legend');
+  if(S.layer==='base'&&S.base)L.innerHTML=BANDS.map((b,i)=>`<span><i style="background:${bandFill(i)}"></i>${b.n} <span class="num">${b.r}</span></span>`).join('')+`<span style="flex-basis:100%">${esc(label(S.base))}에서 직선거리 기준</span>`;
+  else L.innerHTML=Object.keys(SIDOVAR).map(s=>`<span><i style="background:color-mix(in srgb, var(${SIDOVAR[s]}) 42%, var(--surface))"></i>${s}</span>`).join('')+'<span>A 출발 · B 도착 · ★ 내 기준점</span>';
+}
+const LAYERS=[['sido','시도별'],['base','내 기준점에서 거리']];
+function renderLayers(){$('geo-layerChips').innerHTML=LAYERS.map(([k,l])=>`<button type="button" class="chip" data-layer="${k}" aria-pressed="${S.layer===k}">${l}</button>`).join('');}
+$('geo-layerChips').addEventListener('click',e=>{const b=e.target.closest('[data-layer]');if(!b)return;
+  if(b.dataset.layer==='base'&&!S.base){toast('내 기준점을 먼저 정해 주세요');const i=$('geo-in-base');if(i)i.focus();return;}
+  S.layer=b.dataset.layer;updateFills();});
+
+/* ---------- view / pan / zoom ---------- */
+const svg=$('geo-svg'),world=$('geo-world');
+const size=()=>{const r=svg.getBoundingClientRect();return{w:r.width,h:r.height};};
+let ovPending=false;
+const scheduleOverlay=()=>{if(!ovPending){ovPending=true;requestAnimationFrame(drawOverlay);}};
+function applyView(){world.setAttribute('transform',`translate(${S.view.tx} ${S.view.ty}) scale(${S.view.k})`);scheduleOverlay();}
+let anim=0;
+function animateTo(to,go=true){
+  cancelAnimationFrame(anim);
+  if(!go||reduce){S.view=to;applyView();return;}
+  const from={...S.view},t0=performance.now();
+  const step=t=>{const p=Math.min(1,(t-t0)/280),e=1-Math.pow(1-p,3);
+    S.view={k:from.k+(to.k-from.k)*e,tx:from.tx+(to.tx-from.tx)*e,ty:from.ty+(to.ty-from.ty)*e};applyView();if(p<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);
+}
+function fitBox(x,y,w,h,pad=.92,go=true){const{w:cw,h:ch}=size();if(!cw)return;const k=Math.min(cw/w,ch/h)*pad;S.fitted=false;animateTo({k,tx:cw/2-(x+w/2)*k,ty:ch/2-(y+h/2)*k},go);return k;}
+function fitAll(go=false){const k=fitBox(0,0,RAW.w,RAW.h,.98,go);if(k)S.k0=k;S.fitted=true;}
+function zoomAt(f,px,py){const v=S.view;const k=Math.min(S.k0*30,Math.max(S.k0*.8,v.k*f));const r=k/v.k;S.view={k,tx:px-(px-v.tx)*r,ty:py-(py-v.ty)*r};S.fitted=false;applyView();}
+const ptrs=new Map();let tap=null,last2=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cancelAnimationFrame(anim);
+  if(ptrs.size===1)tap={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};else{tap=null;last2=null;}});
+svg.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===1){if(tap&&!tap.moved&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.moved=true;
+    if(!tap||tap.moved){S.view.tx+=dx;S.view.ty+=dy;S.fitted=false;applyView();}}
+  else if(ptrs.size>=2){const a=[...ptrs.values()],r=svg.getBoundingClientRect();
+    const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),cx=(a[0].x+a[1].x)/2-r.left,cy=(a[0].y+a[1].y)/2-r.top;
+    if(last2&&last2.d>0){S.view.tx+=cx-last2.cx;S.view.ty+=cy-last2.cy;zoomAt(d/last2.d,cx,cy);}
+    last2={d,cx,cy};}});
+const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  if(e.type==='pointerup'&&tap&&!tap.moved&&performance.now()-tap.t<700&&ptrs.size===0)handleTap(e.clientX,e.clientY);
+  if(ptrs.size<2)last2=null;if(ptrs.size===0)tap=null;};
+svg.addEventListener('pointerup',endP);svg.addEventListener('pointercancel',endP);
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0016),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+$('geo-zin').onclick=()=>{const{w,h}=size();zoomAt(1.6,w/2,h/2);};
+$('geo-zout').onclick=()=>{const{w,h}=size();zoomAt(1/1.6,w/2,h/2);};
+$('geo-zfit').onclick=()=>{if(S.from&&S.to)fitRoute(true);else fitAll(true);};
+new ResizeObserver(()=>{if(RAW&&S.fitted)fitAll(false);else scheduleOverlay();}).observe($('geo-mapwrap'));
+
+/* ---------- overlay ---------- */
+const MK=[['from','A','a'],['to','B','b'],['base','★','h']];
+function drawOverlay(){
+  ovPending=false;const g=$('geo-overlay');g.textContent='';S.hit=[];if(!RAW)return;
+  const{k,tx,ty}=S.view,X=x=>x*k+tx,Y=y=>y*k+ty,{w:cw,h:ch}=size();
+  const placed=[];
+  const free=(x,y,w,h)=>{for(const r of placed)if(x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1])return false;placed.push([x,y,w,h]);return true;};
+  const F=S.from,T=S.to,B=S.base;
+  if(F&&T&&F!==T){const x1=X(F.x*10),y1=Y(F.y*10),x2=X(T.x*10),y2=Y(T.y*10);
+    g.appendChild(el('line',{x1,y1,x2,y2,class:'dline'}));
+    g.appendChild(el('text',{x:(x1+x2)/2+6,y:(y1+y2)/2-6,class:'dlbl'},Math.round(dist(F,T))+'km'));}
+  if(T&&B&&T!==B){const x1=X(T.x*10),y1=Y(T.y*10),x2=X(B.x*10),y2=Y(B.y*10);
+    g.appendChild(el('line',{x1,y1,x2,y2,class:'dline2'}));
+    g.appendChild(el('text',{x:(x1+x2)/2+6,y:(y1+y2)/2+14,class:'dlbl2'},Math.round(dist(T,B))+'km'));}
+  if(S.inset&&S.ib){const ib=S.ib;g.appendChild(el('rect',{x:X(ib.x),y:Y(ib.y),width:ib.w*k,height:ib.h*k,class:'ibox'}));}
+  // markers (labels reserved first)
+  MK.forEach(([key,ch2,cls])=>{const p=S[key];if(!p)return;const x=X(p.x*10),y=Y(p.y*10);
+    placed.push([x-11,y-11,22,22]);
+    const t=p.n;if(x>-30&&y>-30&&x<cw+30&&y<ch+30){
+      g.appendChild(el('text',{x:x+13,y:y+4,class:'hubl'},t));placed.push([x+11,y-8,t.length*11+8,15]);
+      g.appendChild(el('circle',{cx:x,cy:y,r:10,class:'mk '+cls}));g.appendChild(el('text',{x,y,class:'mkt '+cls},ch2));}});
+  if(S.sel&&!MK.some(([key])=>S[key]===S.sel)){const x=X(S.sel.x*10),y=Y(S.sel.y*10);
+    g.appendChild(el('circle',{cx:x,cy:y,r:6,class:'baseR'}));
+    if(S.sel.kind==='d'){g.appendChild(el('text',{x:x+10,y:y+4,class:'hubl'},S.sel.n));placed.push([x+8,y-8,S.sel.n.length*11+8,15]);}}
+  // 구·시 labels
+  const allMode=S.labels==='all',compact=allMode&&k<S.k0*2.4,cand=[];
+  units.forEach(u=>{let show=allMode||u.a*100*k*k>2600;
+    if(show&&allMode&&S.inset&&S.ib&&u.lx>S.ib.x&&u.lx<S.ib.x+S.ib.w&&u.ly>S.ib.y&&u.ly<S.ib.y+S.ib.h&&k<S.k0*2.4)show=false;
+    if(show)cand.push(u);});
+  cand.sort((a,b)=>b.a-a.a);
+  cand.forEach(u=>{const x=X(u.lx),y=Y(u.ly);if(x<-20||y<-20||x>cw+20||y>ch+20)return;
+    const txt=compact?shortName(u):u.n,w=txt.length*(compact?9:11)+6;
+    if(!free(x-w/2,y-7,w,compact?12:15))return;
+    g.appendChild(el('text',{x,y:y+4,'text-anchor':'middle',class:compact?'lbl s':'lbl'},txt));});
+  // 동
+  if(S.dong&&DONG.length&&k>=S.k0*1.6){
+    const showLbl=k>=S.k0*2.5,vis=[];
+    PLACES.forEach(p=>{if(p.kind!=='d')return;const x=X(p.x*10),y=Y(p.y*10);if(x<-10||y<-10||x>cw+10||y>ch+10)return;vis.push({p,x,y});});
+    const cx0=cw/2,cy0=ch/2;vis.sort((a,b)=>Math.hypot(a.x-cx0,a.y-cy0)-Math.hypot(b.x-cx0,b.y-cy0));
+    const dg=el('g');g.appendChild(dg);
+    vis.forEach(v=>{dg.appendChild(el('circle',{cx:v.x,cy:v.y,r:1.8,class:'dd'}));S.hit.push(v);
+      if(showLbl){const w=v.p.n.length*9+4;if(free(v.x-w/2,v.y+3,w,12))dg.appendChild(el('text',{x:v.x,y:v.y+12,'text-anchor':'middle',class:'lbl s'},v.p.n));}});
+  }
+}
+function shortName(u){let n=u.n.split(' ').pop();return n.length>2?n.replace(/[시구군]$/,''):n;}
+
+/* ---------- selection outline / inset ---------- */
+function updateSel(){const d=S.sel?S.sel.d:'';$('geo-selOutline').setAttribute('d',d);if(insetSelP)insetSelP.setAttribute('d',d);scheduleOverlay();}
+function bboxOfPath(d){const p=$('geo-selOutline');const old=p.getAttribute('d');p.setAttribute('d',d);const b=p.getBBox();p.setAttribute('d',old);return b;}
+function buildInset(){
+  const sv=$('geo-inset');sv.textContent='';insetEls=new Map();insetSelP=null;insetLblG=null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  units.filter(u=>u.s==='서울').forEach(u=>{const b=pathEls.get(u.id).getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height);});
+  if(x1<x0){S.ib=null;return;}
+  const m=90;S.ib={x:x0-m,y:y0-m,w:x1-x0+2*m,h:y1-y0+2*m};
+  sv.setAttribute('viewBox',`${S.ib.x} ${S.ib.y} ${S.ib.w} ${S.ib.h}`);
+  const gU=el('g');sv.appendChild(gU);
+  units.forEach(u=>{const pb=pathEls.get(u.id).getBBox();
+    if(pb.x>S.ib.x+S.ib.w||pb.x+pb.width<S.ib.x||pb.y>S.ib.y+S.ib.h||pb.y+pb.height<S.ib.y)return;
+    const p=el('path',{d:u.d,class:'u','data-id':u.id});gU.appendChild(p);insetEls.set(u.id,p);});
+  insetSelP=el('path',{class:'selp',d:S.sel?S.sel.d:''});sv.appendChild(insetSelP);
+  insetLblG=el('g');sv.appendChild(insetLblG);
+  drawInset();
+}
+function drawInset(){
+  if(!insetLblG||!S.ib)return;insetLblG.textContent='';
+  const w=$('geo-inset').getBoundingClientRect().width;if(!w)return;
+  const fs=10.5*S.ib.w/w;
+  units.forEach(u=>{if(!insetEls.has(u.id))return;
+    if(u.lx<S.ib.x+10||u.lx>S.ib.x+S.ib.w-10||u.ly<S.ib.y+10||u.ly>S.ib.y+S.ib.h-10)return;
+    insetLblG.appendChild(el('text',{x:u.lx,y:u.ly,'text-anchor':'middle','dominant-baseline':'central',class:'ilbl'+(u.s==='서울'?'':' ring'),'font-size':fs,'stroke-width':fs*.28},shortName(u)));});
+  MK.forEach(([key,ch2,cls])=>{const p=S[key];if(!p)return;const x=p.x*10,y=p.y*10;
+    if(x<S.ib.x||x>S.ib.x+S.ib.w||y<S.ib.y||y>S.ib.y+S.ib.h)return;
+    insetLblG.appendChild(el('circle',{cx:x,cy:y,r:fs*.95,class:'mk '+cls,'stroke-width':fs*.2}));
+    insetLblG.appendChild(el('text',{x,y,class:'mkt '+cls,'font-size':fs*.95},ch2));});
+}
+function syncInset(){
+  const show=S.inset&&!!S.ib;
+  $('geo-insetWrap').hidden=!show;$('geo-insetWrap').parentNode.classList.toggle('hasInset',show);
+  if(show)requestAnimationFrame(drawInset);scheduleOverlay();
+}
+$('geo-inset').addEventListener('click',e=>{const p=e.target.closest('.u');if(!p)return;const u=byId.get(p.getAttribute('data-id'));const pl=u&&placeOfUnit(u);if(pl)select(pl,false);});
+new ResizeObserver(()=>drawInset()).observe($('geo-insetWrap'));
+
+/* ---------- tap / select ---------- */
+function placeOfUnit(u){return u.id.startsWith('g:')?PKEY.get('G:'+u.s+':'+u.n):PKEY.get('g:'+u.id);}
+function handleTap(x,y){
+  const r=svg.getBoundingClientRect(),lx=x-r.left,ly=y-r.top;let best=null,bd=20*20;
+  for(const h of S.hit){const d=(h.x-lx)**2+(h.y-ly)**2;if(d<bd){bd=d;best=h.p;}}
+  if(best){select(best,false);return;}
+  const t=document.elementFromPoint(x,y);const p=t&&t.closest&&t.closest('.u');if(!p)return;
+  const u=byId.get(p.getAttribute('data-id'));const pl=u&&placeOfUnit(u);if(pl)select(pl,false);
+}
+function select(p,zoom){S.sel=p;updateSel();renderSel();if(zoom)focusPlace(p);else panTo(p);}
+function panTo(p){const{w,h}=size();const x=p.x*10*S.view.k+S.view.tx,y=p.y*10*S.view.k+S.view.ty;
+  if(x<30||y<30||x>w-30||y>h-30)animateTo({k:S.view.k,tx:w/2-p.x*10*S.view.k,ty:h/2-p.y*10*S.view.k});}
+function focusPlace(p){
+  const{w:cw,h:ch}=size();if(!cw)return;
+  if(p.kind==='d'){const k=Math.min(S.k0*30,Math.max(S.view.k,S.k0*4));S.fitted=false;animateTo({k,tx:cw/2-p.x*10*k,ty:ch/2-p.y*10*k});}
+  else{const b=bboxOfPath(p.d);fitBox(b.x,b.y,b.width,b.height,.55,true);}
+}
+function fitRoute(go){
+  const pts=[S.from,S.to].filter(Boolean);if(!pts.length)return;
+  let x0=Math.min(...pts.map(p=>p.x*10)),x1=Math.max(...pts.map(p=>p.x*10)),y0=Math.min(...pts.map(p=>p.y*10)),y1=Math.max(...pts.map(p=>p.y*10));
+  const w=Math.max(x1-x0,140),h=Math.max(y1-y0,140);fitBox((x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h,.6,go!==false);
+}
+function renderSel(){
+  const sb=$('geo-selbar'),p=S.sel;
+  if(!p){sb.hidden=true;return;}
+  sb.hidden=false;
+  const info=S.base&&S.base!==p?` · 내 기준점 <b class="num">${fmtKm(dist(p,S.base))}km</b> ${dirTo(S.base,p)}`:'';
+  sb.innerHTML=`<span><b>${esc(label(p))}</b> <span class="muted">${esc(p.kind==='d'?p.sub.split(' ')[0]:p.sub)}</span></span>
+    <span class="row"><button type="button" class="btn sm" data-set="from">출발지로</button><button type="button" class="btn sm" data-set="to">도착지로</button><button type="button" class="btn sm" data-set="base">내 기준점으로</button></span>
+    ${info?`<span class="num" style="font-size:13px;color:var(--muted)">${info}</span>`:''}`;
+}
+$('geo-selbar').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b||!S.sel)return;setPlace(b.dataset.set,S.sel);});
+
+/* ---------- route card ---------- */
+function renderRoute(){
+  const R=$('geo-route'),F=S.from,T=S.to,B=S.base;
+  const row=(cls,dot,l,sub,km,from,to)=>`<div class="irow"><div><div class="il"><span class="dot ${cls}">${dot}</span>${esc(l)}</div><div class="is">${sub}</div></div><div class="ir"><b class="num">${fmtKm(km)}km</b><span>${dirTo(from,to)}</span></div></div>`;
+  let h='';
+  if(F&&T){const km=dist(F,T);
+    h+=row('a','A',`출발 → 도착`,`${esc(label(F))} → ${esc(label(T))}<br>차로 약 ${drive(km)} · ${BANDS[bandOf(km)].n}`,km,F,T);
+    if(B){const k2=dist(T,B);h+=row('h','★','도착 → 내 기준점 (돌아오는 길)',`${esc(label(T))} → ${esc(label(B))}<br>차로 약 ${drive(k2)} · ${BANDS[bandOf(k2)].n}`,k2,T,B);
+      const k3=dist(F,B);h+=row('a','A','출발 → 내 기준점',`${esc(label(F))} → ${esc(label(B))}<br>차로 약 ${drive(k3)}`,k3,F,B);}
+  }else if(T&&B){const k2=dist(T,B);h+=row('h','★','도착 → 내 기준점',`${esc(label(T))} → ${esc(label(B))}<br>차로 약 ${drive(k2)} · ${BANDS[bandOf(k2)].n}`,k2,T,B);}
+  else if(F&&B){const k2=dist(F,B);h+=row('h','★','출발 → 내 기준점',`${esc(label(F))} → ${esc(label(B))}<br>차로 약 ${drive(k2)} · ${BANDS[bandOf(k2)].n}`,k2,F,B);}
+  if(!h)h='<div class="empty">출발지와 도착지를 고르면 직선거리·방향·차 시간 어림을 알려 줘요.</div>';
+  else h+='<p class="note">직선거리 기준이고, 차 시간은 직선×1.25~1.4배·평균 50~80km/h를 가정한 어림값이라 실제와 달라요.</p>';
+  if(!B)h+='<p class="note">내 기준점(집 근처 동 등)을 정하면 도착지에서 돌아오는 거리도 보여 드려요.</p>';
+  R.innerHTML=`<div class="rt">${h}</div>`;
+}
+
+/* ---------- pickers (autocomplete) ---------- */
+const PKM={from:{l:'출발지',ph:'구·동·읍·면 (예: 분당, 정자동)'},to:{l:'도착지',ph:'구·동·읍·면 (예: 평택, 고덕동)'},base:{l:'내 기준점 (집 근처 · 거리 계산 시작점)',ph:'구·동·읍·면 (예: 광진구, 화양동)'}};
+const norm=s=>String(s).replace(/\s+/g,'');
+function search(q){
+  const toks=q.trim().split(/\s+/).filter(Boolean);if(!toks.length)return[];
+  const out=[];
+  for(const p of PLACES){const hay=p.sub+' '+p.n;let sc=0,ok=true;
+    for(const t of toks){
+      if(p.n.startsWith(t))sc+=0;else if(p.n.includes(t))sc+=1;else if(hay.includes(t))sc+=3;else{ok=false;break;}}
+    if(ok)out.push([sc+(p.kind==='g'?-1.2:0)+p.n.length*.01,p]);}
+  out.sort((a,b)=>a[0]-b[0]);return out.slice(0,12).map(x=>x[1]);
+}
+const recents=()=>(ls.get('geo.recent')||[]).map(k=>PKEY.get(k)).filter(Boolean);
+function pushRecent(p){const a=(ls.get('geo.recent')||[]).filter(k=>k!==p.key);a.unshift(p.key);ls.set('geo.recent',a.slice(0,8));}
+function resRow(p){return `<button type="button" data-k="${esc(p.key)}"><span><b>${esc(p.kind==='d'?p.n:p.n)}</b>${p.kind==='g'?`<span class="tg">${esc(p.tag)}</span>`:''}</span><span>${esc(p.kind==='d'?p.sub:p.sub)}</span></button>`;}
+function setupPicker(key){
+  const root=$('geo-pk-'+key),m=PKM[key];
+  root.innerHTML=`<label class="lab" for="geo-in-${key}">${m.l}</label><div class="pkbox"><input id="geo-in-${key}" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${m.ph}"><button type="button" class="xbtn" aria-label="지우기" hidden>✕</button></div><div class="sres" hidden></div>`;
+  const inp=root.querySelector('input'),res=root.querySelector('.sres'),x=root.querySelector('.xbtn');
+  const show=()=>{
+    const q=inp.value;if(S[key]&&q===label(S[key])){res.hidden=true;return;}
+    if(!q.trim()){const r=recents();res.innerHTML=r.length?'<div class="hd">최근 선택</div>'+r.map(resRow).join(''):'';res.hidden=!r.length;return;}
+    const hits=search(q);res.innerHTML=hits.map(resRow).join('')||'<div class="empty">찾는 지역이 없어요</div>';res.hidden=false;};
+  inp.addEventListener('input',()=>{x.hidden=!inp.value;show();});
+  inp.addEventListener('focus',()=>{if(S[key])inp.select();show();});
+  inp.addEventListener('blur',()=>setTimeout(()=>{res.hidden=true;if(S[key]&&inp.value!==label(S[key])&&!inp.value)setPlace(key,null);},180));
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=res.querySelector('button');if(b)b.click();}});
+  res.addEventListener('pointerdown',e=>e.preventDefault());
+  res.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const p=PKEY.get(b.dataset.k);if(p){res.hidden=true;inp.blur();setPlace(key,p);}});
+  x.addEventListener('click',()=>{inp.value='';x.hidden=true;setPlace(key,null);inp.focus();});
+}
+function syncInput(key){const inp=$('geo-in-'+key);if(!inp)return;inp.value=S[key]?label(S[key]):'';inp.parentNode.querySelector('.xbtn').hidden=!inp.value;}
+function setPlace(key,p){
+  S[key]=p;syncInput(key);
+  if(key==='base')ls.set('geo.base',p?p.key:null);
+  if(p){pushRecent(p);S.sel=p;}
+  if(key==='base'&&!p&&S.layer==='base')S.layer='sido';
+  updateSel();updateFills();renderRoute();renderSel();syncInset();scheduleOverlay();
+  if(!p)return;
+  if(key!=='base'&&S.from&&S.to)fitRoute(true);else if(key!=='base'||(!S.from&&!S.to))focusPlace(p);
+}
+$('geo-swap').onclick=()=>{const a=S.from,b=S.to;S.from=b;S.to=a;syncInput('from');syncInput('to');renderRoute();syncInset();scheduleOverlay();};
+
+/* ---------- toggles ---------- */
+function setMerge(v){
+  if(S.merge===v)return;S.merge=v;ls.set('geo.merge',v?1:0);
+  buildUnits();renderUnits();syncInset();renderSegs();
+}
+const SEG={
+  merge:{get:()=>S.merge?'1':'0',set:v=>setMerge(v==='1')},
+  labels:{get:()=>S.labels,set:v=>{S.labels=v;ls.set('geo.labels',v);scheduleOverlay();}},
+  dong:{get:()=>S.dong?'1':'0',set:v=>{S.dong=v==='1';ls.set('geo.dong',S.dong?1:0);if(S.dong&&S.view.k<S.k0*1.6)toast('지도를 확대하면 동이 나와요');scheduleOverlay();}},
+  inset:{get:()=>S.inset?'1':'0',set:v=>{S.inset=v==='1';ls.set('geo.inset',S.inset?1:0);syncInset();}}
+};
+function renderSegs(){document.querySelectorAll('#view-map [data-seg]').forEach(s=>{const cur=SEG[s.dataset.seg].get();s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===cur)));});}
+document.querySelectorAll('#view-map [data-seg]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;SEG[s.dataset.seg].set(b.dataset.v);renderSegs();}));
+
+let tt;function toast(m){const t=$('geo-toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400);}
+
+/* ---------- boot ---------- */
+async function init(){
+  if(!await load())return;
+  buildPlaces();buildUnits();renderUnits();renderSegs();
+  ['from','to','base'].forEach(setupPicker);
+  const bk=ls.get('geo.base');if(typeof bk==='string'&&PKEY.has(bk)){S.base=PKEY.get(bk);syncInput('base');}
+  renderRoute();renderSel();fitAll(false);updateFills();syncInset();
+}
+let booted=false;
+window.__geoShow=async()=>{if(!booted){booted=true;await init();}else if(S.fitted)fitAll(false);};
+const vm=document.getElementById('view-map');if(vm&&!vm.hidden)window.__geoShow();
+})();
+
+</script>
