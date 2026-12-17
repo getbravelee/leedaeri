@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" id="themeColor" content="#0E1117"><meta name="color-scheme" content="dark light">
+<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{margin:0}input,button,select,textarea{font:inherit}</style>
+<script>try{var __t=JSON.parse(localStorage.getItem('daeri.theme'));if(__t==='dark'||__t==='light')document.documentElement.dataset.theme=__t}catch(e){}</script>
 <title>수환의 대리일지</title>
 <meta name="claude:search" content="대리운전 기사가 폰에서 근무와 콜을 기록하는 일지 앱. 근무 시작과 집 도착 시각, 콜마다 출발지·도착지·금액·팁·운행시간·플랫폼·날씨를 남기면 수수료 20%를 뺀 순수입과 시급을 계산한다. 기록 탭에서 월별 근무를 보고, 통계 탭에서 요일·시간대·날씨·플랫폼별 수익을 분석하고 CSV로 내보낸다. 지도 탭에서는 서울·인천·경기 시군구 지도를 보며 서울시청과 내 기준점까지 거리감을 익히고 퀴즈를 푼다. 어두운 야간용 화면에 앰버 포인트.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -349,6 +353,8 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
 .exrow .ea{font-weight:600;text-align:right}.exrow .ea small{color:var(--muted);font-weight:400;margin-left:2px}
 .gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
 .gatecard{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.themebtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font-size:16px;line-height:1;display:grid;place-items:center;flex:none}
+@media (max-width:600px){input,select,textarea{font-size:16px}}
 </style>
 
 <claude-header class="top">
@@ -357,6 +363,7 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
     <div><h1>대리일지</h1><small id="todayLabel">&nbsp;</small></div>
   </div>
   <span class="sync" id="sync" data-s="">불러오는 중</span>
+  <button type="button" class="themebtn" id="themeBtn" aria-label="다크 모드로">☾</button>
 </claude-header>
 
 <div class="wrap">
@@ -504,6 +511,7 @@ nav.tabs button[aria-current="page"] svg{color:var(--accent-text)}
     </div>
     <div class="card" id="acctCard">
       <div class="card-head"><h2>계정 · 백업</h2></div>
+      <div class="field"><span class="label">화면 모드</span><div class="chips" id="themeChips"><button type="button" class="chip" data-t="auto">자동 (기기 설정)</button><button type="button" class="chip" data-t="dark">다크</button><button type="button" class="chip" data-t="light">라이트</button></div></div>
       <div id="acctInfo"></div>
       <p class="muted" style="margin:0;font-size:13px">백업 파일 하나에 근무·콜·경비·가이드가 모두 들어가요. 기기를 옮기거나 지우기 전에 저장해 두세요.</p>
       <div class="row"><button class="btn" id="bkSave" type="button">백업 저장 (JSON)</button><button class="btn" id="bkLoad" type="button">백업 불러오기</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
@@ -1546,6 +1554,21 @@ $('bkFile').addEventListener('change',async e=>{
 });
 $('gGoogle').onclick=googleLogin;
 $('gGuest').onclick=()=>{ls.set('daeri.guest',1);$('loginGate').hidden=true;useLocal('로그인하지 않아 이 기기에만 저장돼요. 통계 탭 아래에서 로그인할 수 있어요.');};
+
+/* ---------- theme ---------- */
+let theme=ls.get('daeri.theme')||'';
+const sysLight=()=>matchMedia('(prefers-color-scheme: light)').matches;
+const isDarkNow=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&!sysLight());};
+function applyTheme(t){
+  const r=document.documentElement;if(t==='dark'||t==='light')r.dataset.theme=t;else delete r.dataset.theme;
+  const dark=isDarkNow(),m=document.getElementById('themeColor');if(m)m.content=dark?'#0E1117':'#F3F4F7';
+  const b=$('themeBtn');if(b){b.textContent=dark?'☀':'☾';b.setAttribute('aria-label',dark?'라이트 모드로':'다크 모드로');}
+  document.querySelectorAll('#themeChips .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.t===(t||'auto'))));
+}
+$('themeBtn').onclick=()=>{theme=isDarkNow()?'light':'dark';ls.set('daeri.theme',theme);applyTheme(theme);};
+$('themeChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;theme=c.dataset.t==='auto'?'':c.dataset.t;ls.set('daeri.theme',theme);applyTheme(theme);});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(!theme)applyTheme(theme);});}catch(e){}
+applyTheme(theme);
 
 /* ---------- nav ---------- */
 function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}renderAll();window.scrollTo(0,0);}
