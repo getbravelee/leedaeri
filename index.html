@@ -952,12 +952,13 @@ function dayPanel(s,c){
     <div class="cl-head"><span>출발 → 도착 시각</span><span>금액</span></div>
     <div class="cl-list">${rows}</div>
     <div class="cl-sum num">매출 ${won(c.fare)} · 수수료 −${won(c.fees)} · 팁 +${won(c.tips)}${c.transit?' · 교통비 −'+won(c.transit):''}</div>
-    <button type="button" class="btn sm" data-edit="${esc(s.id)}">이 근무 수정하기</button>
+    <div class="row"><button type="button" class="btn sm grow" data-edit="${esc(s.id)}">이 근무 수정하기</button><button type="button" class="btn sm danger" data-delshift="${esc(s.id)}">근무 삭제</button></div>
   </div>`;
 }
 const openDays=new Set(), openMemos=new Set();
 $('shiftList').addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed){openShift(ed.dataset.edit);return;}
+  const dl=e.target.closest('[data-delshift]');if(dl){const id=dl.dataset.delshift,s=shifts[id];const n=s&&s.trips?s.trips.length:0;if(confirm('이 근무 기록을 삭제할까요?'+(n?'\n콜 '+n+'건도 함께 삭제돼요.':'')+'\n되돌릴 수 없어요.')){openDays.delete(id);if(curId===id)curId=null;removeShift(id);toast('근무 기록을 삭제했어요');}return;}
   const m=e.target.closest('[data-memo]');if(m){const id=m.dataset.memo;openMemos.has(id)?openMemos.delete(id):openMemos.add(id);renderLog();return;}
   const b=e.target.closest('.shift-item');if(b){const id=b.dataset.id;openDays.has(id)?openDays.delete(id):openDays.add(id);renderLog();}
 });
