@@ -1420,7 +1420,7 @@ $('exForm').addEventListener('click',e=>{
 
 /* ---------- account / backup / Supabase ---------- */
 let sb=null,sbUser=null,appMode='local',sbCfg=null,sbPending=0,sbLast=0;
-const SB_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const SB_CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js';
 async function loadCfg(){
   if(window.DAERI_CONFIG===undefined){try{await loadScript('config.js');}catch(e){}}
   const c=window.DAERI_CONFIG;
